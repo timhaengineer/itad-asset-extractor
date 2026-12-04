@@ -127,9 +127,18 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | JSON is written compact, not indented. Added to SPEC §11. | Measured on the 9 MB test file (97,000 rows): indented 254 MB, compact 163 MB, in 0.5 s. The size is the per-value confidence, source, raw text and note, which the brief's "keep what was guessed" needs. CSV is 22 MB in 0.5 s. |
 | describe and classify make their word patterns once, not on every row. | Found while timing export: parsing the 9 MB file had grown from 1.7 s (task 7) to 10.4 s, nearly all in building ~100 patterns per row. Now 3.6 s: read 0.65 s, find 0.86 s, build 1.75 s (describe 1.3 s, as every row has a description), classify and checks 0.3 s. |
 
+## Task 14: UI smoke tests
+
+| Decision | Why |
+|---|---|
+| Four Playwright tests in `e2e/`: the demo file, a file that can't be read, changing a column, export. Run by `npm run e2e`, not part of `npm run check`. | They cover the paths a reviewer will try first, in a real browser with the Web Worker. They need a build and a browser, so `check` stays fast. |
+| They run against a production build (`next build`, `next start` on port 3100), not the dev server. | It is what gets deployed, and Next.js allows one dev server per folder, so they can run while `npm run dev` is open. |
+| Selectors are what a user sees: roles, labels and text, not CSS classes. | A restyle doesn't break them, and they check the page is usable by screen readers too. |
+
 ## Dependencies
 
 | Package | Why |
 |---|---|
 | `xlsx` 0.20.3, from the SheetJS CDN | Reads .xlsx, .xls and CSV. The npm release (0.18.5) is outdated and has known security issues. |
 | `tsx` (dev) | Runs `scripts/make-fixtures.ts` on Node 20, which can't run TypeScript on its own. |
+| `@playwright/test` (dev) | The UI smoke tests (task 14). Only Chromium is installed (about 100 MB, outside the project). |

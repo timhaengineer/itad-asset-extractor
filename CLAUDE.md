@@ -37,6 +37,7 @@ Never silently guess. Every extracted value carries `confidence`, `source` and a
 - `npm run dev`: run the app
 - `npm run check`: typecheck, lint and tests (must pass before every commit)
 - `npm test`: tests only
+- `npm run e2e`: UI smoke tests in a real browser (Playwright, against a production build). Not part of `check`. First time: `npx playwright install chromium`.
 
 ## Never
 - Never add a dependency without saying why. SheetJS comes from its CDN (0.20.x), not npm.
