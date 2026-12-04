@@ -26,7 +26,11 @@ Contents:
 The app parses files in the browser, so the "API" is one function. Its shapes are Zod schemas in `src/lib`; the types below are inferred from them.
 
 ```ts
-parseFile(fileName: string, bytes: Uint8Array, choices?: UserChoices): ParseResult
+parseFile(fileName: string, bytes: Uint8Array, choices?: UserChoices,
+          onProgress?: (p: Progress) => void): ParseResult
+
+/** How far parseFile has got. total is 0 for a step that can't be measured. */
+type Progress = { step: "read" | "find" | "build" /* more as steps are built */; done: number; total: number };
 
 /** What the user fixed in the UI. Empty on the first run. */
 type UserChoices = {
@@ -61,9 +65,10 @@ type SheetResult =
 type ColumnMapping = {
   letter: string;
   header: string;
+  label: string;                                          // its key in Asset.extras (see below)
   field: Field | null;                                    // null: kept in Asset.extras
-  confidence: number;
-  source: "header" | "fuzzy" | "content" | "user";
+  confidence: number;                                     // 0 when source is "none"
+  source: "header" | "fuzzy" | "content" | "user" | "none";  // none: no field matched
   note?: string;
 };
 
@@ -90,6 +95,9 @@ type Summary = {
 | Plain data only: no `Date`, classes or functions. | It can move to a Web Worker (`postMessage`) without changing, and the JSON export is close to a dump of it. |
 | User choices are keyed by sheet name and column letter, not header text. | Headers can be empty or repeated ("Notes" twice); letters are unique and stable. |
 | Warnings live at their level: file and sheet in `warnings`, a single asset's in `Asset.warnings`. | Asset warnings show in the table; the rest show in the warnings list. |
+| A file that is read but has no table in any sheet is `ok: true`, with every sheet `no_table` and no assets. | The file itself is fine; the UI explains what it looked for (§12). |
+
+A column's **label** is its header; `Column F` when the header is empty; `Notes (G)` when the same header (ignoring case) is already used. Values of columns with no field go into `Asset.extras` under the label, so no column overwrites another.
 
 ### Changes to the data model
 
@@ -597,9 +605,11 @@ One page. The brief judges "user experience, especially when things go wrong", a
 | State | What the user sees |
 |---|---|
 | No file yet | A drop zone and a file picker, plus **Try a sample file** for a quick demo |
-| Reading | The file name and a progress indicator; the page stays responsive, even for a 10 MB file |
+| Reading | The file name, each step with ✓ (done), a spinner (now) or ○ (to come), and a bar. A step that can be measured shows "40,000 of 85,000 rows" and a filling bar; opening the file can't be measured (SheetJS reads it in one call), so it shows a moving bar, not a made-up percentage. A **Cancel** button stops at once. The page stays responsive, even for a 10 MB file, as parsing runs in a Web Worker. A file over 10 MB is refused before it is read into memory. |
 | File can't be read | What went wrong, what to do next (§3), and a button to try another file |
 | Partly read | The results, with a note per sheet that had no table ("*Read me* has no table, skipped"). One bad sheet never blocks the file. |
+| No table in any sheet | What the app looked for (a row of column names above a list), each sheet's reason, and a button to try another file |
+| The reader itself fails (a bug) | "Something went wrong", with what to try, and a button to try another file. The page never stays stuck on "Reading". |
 | Results | A summary on top, then the table, then skipped rows and warnings, which fold away |
 | A value the app isn't sure of | Colour plus an icon (for colour-blind users); hover shows the source, raw text and note. A **Needs review only** filter. |
 | A wrong guess | Change a column's field, pick another header row, set a column's date order, or ignore a sheet. The table updates at once. |
@@ -631,7 +641,7 @@ One page. The brief judges "user experience, especially when things go wrong", a
 
 ### The table
 
-- One row per asset, for the selected sheet. Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; extras behind a **Show other columns** toggle.
+- One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; extras behind a **Show other columns** toggle.
 - Shown as: RAM `16 GB`; storage `2 × 1 TB SSD + 1 TB HDD`; screen `14"`; dates `3 Apr 2021`.
 - A value below 0.7: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.
 - Hover (and keyboard focus) on a value shows: where it came from ("Column G, *HDD/SSD*, exact header match"), the raw text, the confidence, and the note.

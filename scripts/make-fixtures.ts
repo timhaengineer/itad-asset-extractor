@@ -173,6 +173,60 @@ save(
   ),
 );
 
+// The "Try a sample file" demo (SPEC §12), served from public/. One file
+// showing the main cases: a title block, misspelt headers, a real date cell,
+// a monitor and a keyboard, a duplicate serial, a total row, a description
+// sheet, and a sheet with no table.
+{
+  const header = [
+    "Asset #", "Device Type", "Make", "Modle", "Seriel No", "Proccessor", "RAM", "Storage", "Screen", "Purchased",
+    "Assigned To", "Location",
+  ];
+  const assets = rowsToCells([
+    ["Contoso Pty Ltd - IT hardware register"],
+    ["Exported 02/12/2026 by IT"],
+    [],
+    header,
+    ["CT-001", "Laptop", "Dell", "Latitude 5420", "7HKQ2M3", "i5-1145G7", "16GB", "512GB SSD", '14"', "", "Sarah Lee", "Sydney"],
+    ["CT-002", "notebook", "Lenovo", "ThinkPad T14 Gen 3", "PF3XA9B1", "i7-1265U", "16384 MB", "256 GB NVMe", "14 inch", "12/03/2022", "Tom Nguyen", "Melbourne"],
+    ["CT-003", "Desktop PC", "HP", "ProDesk 400 G7", "4CE0471ABC", "i5-10500", "8 gig", "1 TB HDD", "N/A", "2020-11-02", "Reception", "Brisbane"],
+    ["CT-004", "Monitor", "Dell", "P2422H", "CN0ABC1234", "", "", "", '24"', "2020-11-02", "Reception", "Brisbane"],
+    ["CT-005", "Server", "Dell", "PowerEdge R740", "GTR4X93", "2 x Xeon Silver 4210", "256 GB", "4 x 1.92TB SSD (RAID 5)", "", "2019-07-15", "", "Sydney DC"],
+    ["CT-006", "Laptop", "Apple", "MacBook Air M2", "7HKQ2M3", "Apple M2", "8GB", "256GB", "13.6in", "25/03/2023", "Priya Shah", "Melbourne"],
+    ["CT-007", "", "Microsoft", "Surface Pro 9", "0F9876543210", "i5-1235U", "8GB", "256GB SSD", "13in", "", "Mia Rossi", "Sydney"],
+    ["CT-008", "Keyboard", "Logitech", "MX Keys", "", "", "", "", "", "2023-04-04", "Mia Rossi", "Sydney"],
+    [],
+    ["TOTAL", "", "", "", "", "", "", "", "", "", "", "8"],
+  ]);
+  // A real Excel date cell: 3 April 2021.
+  assets["J5"] = num(APR_3_2021, "dd/mm/yyyy");
+
+  const oldList = rowsToCells([
+    ["old list - check with Kevin before deleting"],
+    [],
+    ["Serial", "Equipment", "Specs"],
+    ["5CG1234XYZ", "HP EliteBook 840 G8", "i5 / 16GB / 256GB SSD / 14in"],
+    ["PC0X7Y8Z", "Lenovo ThinkCentre M720q", "i5-9500T / 16GB / 512GB SSD"],
+    ["DL5420Q7", "Dell Lat 5420 i7 16GB", ""],
+    ["MXL9876ABC", "HP Z2 G5 Tower Workstation", "Xeon W-1270 / 64GB / 1TB"],
+  ]);
+
+  const readMe = rowsToCells([
+    ["This workbook is kept by the IT team."],
+    ["Please do not edit the Assets sheet."],
+  ]);
+
+  const out = workbook([
+    { name: "Assets", cells: assets },
+    { name: "Old list", cells: oldList },
+    { name: "Read me", cells: readMe },
+  ]);
+  const path = join(ROOT, "..", "public", "demo.xlsx");
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, out);
+  console.log(`wrote public/demo.xlsx (${out.length} bytes)`);
+}
+
 // Files that can't be read.
 save(
   "broken/no-table.xlsx",

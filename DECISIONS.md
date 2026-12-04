@@ -37,6 +37,18 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | With no header row, rows that contain a token like `16GB` or a serial are read as data (at least two needed), with a `NO_HEADER_ROW` warning. Otherwise the sheet has no table. | A sheet of sentences ("Please do not edit") is not a table. |
 | Header confidence is 0.9 with 3+ known words (or half the names known), else 0.6 with a `HEADER_ROW_UNSURE` warning; 0.4 with no header. | Ranked rules of thumb, as in PLAN. |
 
+## Task 5: skeleton
+
+| Decision | Why |
+|---|---|
+| Parsing runs in a Web Worker from the start, with the main thread as a fallback if the worker can't start. | A 10 MB CSV took 1.3 s to read and find its table in Node (0.5 s read, 0.8 s find), before any mapping. On the main thread the page would freeze. |
+| SheetJS loads only in the worker. The size limit and error messages moved to `read/errors.ts`, which doesn't import SheetJS, so the page can refuse a large file before reading it. | Keeps about 475 KB out of the page's own bundle. |
+| `ColumnMapping` gained `label` (the column's key in `extras`) and source `none` (no field matched, confidence 0). Added to SPEC §1. | SPEC had no source for an unmapped column, and the UI would have had to repeat the rule for empty and repeated headers. |
+| A file with no table in any sheet is `ok: true` with every sheet `no_table`; the UI shows a "No table found" screen. A crash in the reader shows "Something went wrong". Both added to SPEC §12. | Neither state was in SPEC. The file itself was read fine, and a bug must never leave the page stuck on "Reading". |
+| Reading shows each step and a bar; `parseFile` takes an optional `onProgress`, called about 100 times a step at most, and the worker sends at most one update per 100 ms. Cancel stops the worker and starts a new one. Added to SPEC §1 and §12. | A 10 MB file takes seconds, and more as steps are added. Saying which step is running beats a bare spinner. Opening the file has no measurable progress, so it gets a moving bar rather than a fake percentage. |
+| The table shows 100 rows a page. Added to SPEC §12. | Rendering 80,000 rows at once freezes the browser. |
+| The data model changes in SPEC §1 changed expected values in `model.test.ts` (`raw` on every value; storage as a list of drives). | Planned in SPEC §1, not to make a test pass. |
+
 ## Dependencies
 
 | Package | Why |

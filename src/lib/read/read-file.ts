@@ -1,9 +1,10 @@
 import * as XLSX from "xlsx";
 import type { Warning } from "../model";
 import { isDateFormat, serialToIsoDate } from "./excel-date";
-import type { ReadError, ReadErrorCode, ReadResult, Sheet } from "./types";
+import { MAX_FILE_BYTES, readError } from "./errors";
+import type { ReadErrorCode, ReadResult, Sheet } from "./types";
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export { MAX_FILE_BYTES };
 
 const EXCEL_EXTENSIONS = new Set(["xlsx", "xlsm", "xls"]);
 const CSV_EXTENSIONS = new Set(["csv"]);
@@ -11,21 +12,8 @@ const CSV_EXTENSIONS = new Set(["csv"]);
 /** How much of a text file is checked for binary content. */
 const SNIFF_BYTES = 64 * 1024;
 
-const MESSAGES: Record<ReadErrorCode, string> = {
-  EMPTY_FILE: "This file is empty. Check that you picked the right file, or export it again.",
-  TOO_LARGE: `This file is over ${MAX_FILE_BYTES / 1024 / 1024} MB. Remove sheets or rows you don't need, or split it into smaller files, then try again.`,
-  UNSUPPORTED_TYPE:
-    "Only Excel (.xlsx, .xls) and CSV files can be read. In Excel or Google Sheets, use Save As or Download to get one of these.",
-  ENCRYPTED:
-    "This file is password-protected. Open it in Excel, remove the password (File › Info › Protect Workbook), save it, and upload it again.",
-  UNREADABLE:
-    "This file can't be read as a spreadsheet. It may be damaged, or not really a spreadsheet. Open it in Excel, save it again as .xlsx or .csv, and upload that.",
-  NO_DATA: "This file has no data in it. Check that you picked the right file.",
-};
-
 function fail(code: ReadErrorCode): ReadResult {
-  const error: ReadError = { code, message: MESSAGES[code] };
-  return { ok: false, error };
+  return { ok: false, error: readError(code) };
 }
 
 /**

@@ -5,7 +5,7 @@ export const Source = z.enum(["column", "text", "inferred", "user"]);
 export type Source = z.infer<typeof Source>;
 
 /**
- * A value plus how sure we are of it.
+ * A value plus how sure we are of it, and the text it came from.
  * Confidence is a ranked rule of thumb (0–1), not a measured probability.
  */
 export const Extracted = <T extends z.ZodType>(value: T) =>
@@ -13,12 +13,15 @@ export const Extracted = <T extends z.ZodType>(value: T) =>
     value,
     confidence: z.number().min(0).max(1),
     source: Source,
+    /** The original text, always kept: a cell, or the piece of a description. */
+    raw: z.string(),
     note: z.string().optional(),
   });
 export type Extracted<T> = {
   value: T;
   confidence: number;
   source: Source;
+  raw: string;
   note?: string;
 };
 
@@ -33,13 +36,37 @@ export function needsReview(v: Extracted<unknown>): boolean {
 export const IsoDate = z.iso.date();
 export type IsoDate = z.infer<typeof IsoDate>;
 
-/** Storage as written: size and unit are kept, not converted. */
-export const Storage = z.object({
+/** One kind of drive, as written: size and unit are kept, not converted. `2x 1TB SSD` is count 2. */
+export const Drive = z.object({
+  count: z.number().int().positive(),
   size: z.number().positive(),
   unit: z.enum(["GB", "TB", "GiB", "TiB"]),
   type: z.enum(["SSD", "HDD", "NVMe", "eMMC"]).optional(),
 });
+export type Drive = z.infer<typeof Drive>;
+
+/** All the drives in an asset: `256GB SSD + 1TB HDD` is two. */
+export const Storage = z.array(Drive).min(1);
 export type Storage = z.infer<typeof Storage>;
+
+/** The fields a column can be mapped to. `description` is combined text, read by describe. */
+export const Field = z.enum([
+  "assetTag",
+  "type",
+  "brand",
+  "model",
+  "serial",
+  "cpu",
+  "ramGb",
+  "storage",
+  "screenInch",
+  "purchaseDate",
+  "assignedTo",
+  "location",
+  "notes",
+  "description",
+]);
+export type Field = z.infer<typeof Field>;
 
 /** Something the user should know about a file, sheet, row or cell. */
 export const Warning = z.object({
@@ -83,6 +110,8 @@ export const Asset = z.object({
   location: Extracted(Text).optional(),
   notes: Extracted(Text).optional(),
 
+  /** Raw text a normalizer couldn't read, by field. Kept and shown, never dropped. */
+  unreadable: z.partialRecord(Field, z.string()).default({}),
   /** Columns we didn't map, kept as raw text by header. */
   extras: z.record(z.string(), z.string()).default({}),
   warnings: z.array(Warning).default([]),
