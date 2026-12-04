@@ -116,7 +116,7 @@ Each task follows [WORKFLOW.md](WORKFLOW.md): implement, test, review, then comm
 |---|---|---|---|---|---|
 | 1 | Scaffold: Next.js, strict TS, Vitest, lint, CLAUDE.md | `npm run check` passes; the empty page runs | Must | 20m | [x] |
 | 2 | Data model in Zod: Asset, extracted value, warning | Schema tests pass | Must | 20m | [x] |
-| 3 | Read .xlsx/.csv into text grids, with clear errors | Both samples read; real Excel date cells come out as exact ISO dates, including files using the 1904 date system, and the same in any timezone (tests run with Sydney and Los Angeles time); bad files give the right error code | Must | 30m | [ ] |
+| 3 | Read .xlsx/.csv into text grids, with clear errors | Both samples read; real Excel date cells come out as exact ISO dates, including files using the 1904 date system, and the same in any timezone (tests run with Sydney and Los Angeles time); bad files give the right error code | Must | 30m | [x] |
 | 4 | Find the header row; skip blank, total and note rows | Correct header row on both samples; skipped rows have reasons; a second table in the same sheet stops reading there, with a warning | Must | 40m | [ ] |
 | 5 | Map columns to fields: name, fuzzy name, content | Both samples map correctly; tests for misspelt and unnamed headers | Must | 45m | [ ] |
 | 6 | Normalizers: RAM, storage, screen, CPU, date, brand, type | The brief's examples ("16 gig", "16GB", "16384 MB" → 16 GB) pass | Must | 45m | [ ] |
@@ -156,6 +156,7 @@ Estimates cover the whole loop for a task: tests, code, checks, my review of the
 | `messy-headers.xlsx` | Header on row 6, misspelt headers, an empty header |
 | `description-only.csv` | Only one combined description column |
 | `us-dates.csv` | US-style dates |
+| `excel-dates.xlsx` | Real Excel date cells (1900 system), hidden sheets, data not starting at A1 |
 | `mac-1904.xlsx` | An Excel file using the 1904 date system |
 | `multi-sheet.xlsx` | Several sheets, including a hidden one, a junk one and a copy ("Sheet1 (2)") |
 | `two-tables.xlsx` | Two tables in one sheet (checks the warning) |
