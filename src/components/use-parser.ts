@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { Progress, UserChoices } from "@/lib/contract";
+import type { ParseResult, Progress, UserChoices } from "@/lib/contract";
 import type { ParseOutcome, ParseRequest, ParseResponse } from "./parse-messages";
 
 type Handlers = {
@@ -9,14 +9,19 @@ type Handlers = {
   onProgress: (progress: Progress) => void;
 };
 
+type Session = (choices: UserChoices) => ParseResult;
+
 /**
- * Parses files in a Web Worker, reporting progress. If the browser can't
- * start the worker, it falls back to the main thread (no progress, and the
- * page may pause, but it still works). Only the latest request is answered;
- * `cancel` stops the worker at once and starts a fresh one.
+ * Parses files in a Web Worker, reporting progress. `open` starts a new
+ * file; `rerun` parses it again with new choices, and is quick because the
+ * worker keeps what it read. If the browser can't start the worker, the
+ * parser runs on the main thread instead (no progress, and the page may
+ * pause, but it still works). Only the latest request is answered; `cancel`
+ * stops the worker at once and starts a fresh one.
  */
 export function useParser(handlers: Handlers) {
   const workerRef = useRef<Worker | null>(null);
+  const fallback = useRef<Session | null>(null);
   const latestId = useRef(0);
   const handlersRef = useRef(handlers);
 
@@ -49,21 +54,12 @@ export function useParser(handlers: Handlers) {
     return () => workerRef.current?.terminate();
   }, [startWorker]);
 
-  const parse = useCallback((fileName: string, bytes: Uint8Array, choices: UserChoices = {}) => {
-    const id = ++latestId.current;
-    const worker = workerRef.current;
-    if (worker) {
-      const request: ParseRequest = { id, fileName, bytes, choices };
-      worker.postMessage(request);
-      return;
-    }
-    // No worker: parse on the main thread, after the loading state has painted.
-    // The parser is loaded only now, so it stays out of the page's own bundle.
+  /** No worker: run on the main thread, after the current state has painted. */
+  const runHere = useCallback((id: number, run: () => Promise<ParseResult>) => {
     setTimeout(async () => {
       let outcome: ParseOutcome;
       try {
-        const { parseFile } = await import("@/lib/pipeline");
-        outcome = { crashed: false, result: parseFile(fileName, bytes, choices) };
+        outcome = { crashed: false, result: await run() };
       } catch (e) {
         outcome = { crashed: true, message: e instanceof Error ? e.message : String(e) };
       }
@@ -71,11 +67,48 @@ export function useParser(handlers: Handlers) {
     }, 50);
   }, []);
 
+  const open = useCallback(
+    (fileName: string, bytes: ArrayBuffer, choices: UserChoices = {}) => {
+      const id = ++latestId.current;
+      const worker = workerRef.current;
+      if (worker) {
+        const request: ParseRequest = { id, kind: "open", fileName, bytes, choices };
+        worker.postMessage(request, [bytes]);
+        return;
+      }
+      runHere(id, async () => {
+        // Loaded only now, so the parser stays out of the page's own bundle.
+        const { createParseSession } = await import("@/lib/pipeline");
+        const session = createParseSession(fileName, new Uint8Array(bytes));
+        fallback.current = (c) => session(c);
+        return session(choices);
+      });
+    },
+    [runHere],
+  );
+
+  const rerun = useCallback(
+    (choices: UserChoices) => {
+      const id = ++latestId.current;
+      const worker = workerRef.current;
+      if (worker) {
+        const request: ParseRequest = { id, kind: "rerun", choices };
+        worker.postMessage(request);
+        return;
+      }
+      runHere(id, async () => {
+        if (!fallback.current) throw new Error("No file is open.");
+        return fallback.current(choices);
+      });
+    },
+    [runHere],
+  );
+
   /** Stops the current parse; its answer, if any, is dropped. */
   const cancel = useCallback(() => {
     latestId.current++;
     if (workerRef.current) startWorker();
   }, [startWorker]);
 
-  return useMemo(() => ({ parse, cancel }), [parse, cancel]);
+  return useMemo(() => ({ open, rerun, cancel }), [open, rerun, cancel]);
 }

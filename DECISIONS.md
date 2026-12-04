@@ -60,6 +60,17 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | Content matching gained an asset-tag rule (letters then digits, mostly one shared prefix) and needs 2+ values; sizes fitting both RAM and storage are capped at 0.6. The header check is looser than content matching (bare numbers count) and only covers fields with a shape. Added to SPEC §5. | `IT-0001` also looks like a serial; serials don't share a prefix. A lone value proves nothing. `256GB` could be either. Bare `14` under `Display` is fine, but alone in an unnamed column it could be anything. |
 | The mapping badge shows confidence in words ("sure", "fairly sure", "not sure: check this") next to the number. | The numbers are rules of thumb; words say what to do without suggesting false precision. |
 
+## Task 7: fixing the mapping
+
+| Decision | Why |
+|---|---|
+| The contract gained: column choice `none` (keep as an extra); `ColumnMapping.ignored` and `samples`; `preview` rows on table and no-table sheets. Added to SPEC §1. | SPEC's `Field \| "ignore"` couldn't say "not used", the columns panel needs sample values even for a dropped column, and the header-row dropdown needs to show rows. |
+| `createParseSession` keeps the read file and each table found (per header row); the worker holds one session per open file, and the file's bytes are moved to the worker, not copied. | Measured on a 9 MB CSV: first run 1.7 s; changing a column's field 0.17 s; changing the header row 0.6 s (finds the table again, doesn't read the file). |
+| A header row the user picks is trusted (confidence 1.0) but the rows under it are read by the usual rules, so a header-like row still ends the table with `SECOND_TABLE`. | If the user picks the title by mistake, the warning shows why the table is empty, instead of silently reading the real header as an asset. |
+| Every sheet has a tab, including sheets with no table (to pick a header row) and ignored sheets (to bring them back). | Ignoring a sheet must be undoable, and a sheet the app couldn't read can still be rescued by the user. |
+| While a change is parsed, the results stay on screen, dimmed, with "Updating…", instead of the reading screen. | A change takes a fraction of a second; swapping the whole screen would flash and lose the user's place. |
+| Changes to the choices live in `src/lib/choices.ts`, as functions that return new choices and drop empty entries. | Easy to test, and "no choices" is always `{}`. |
+
 ## Dependencies
 
 | Package | Why |

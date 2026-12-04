@@ -1,4 +1,4 @@
-import type { ColumnMapping } from "../contract";
+import type { ColumnChoice, ColumnMapping } from "../contract";
 import type { Field } from "../model";
 import { compactName, editDistance, isEmptyValue, normalizeName } from "../vocab/text";
 import { CONTENT_CONFIDENCE, CONTENT_ORDER, looseFit, strictFit } from "./content";
@@ -14,16 +14,25 @@ const MIN_HEADER_FIT = 0.5;
 /** The most any mapping can have when it is unsure (SPEC §2). */
 const UNSURE = 0.6;
 
-type Match = { field: Field | null; confidence: number; source: ColumnMapping["source"]; note?: string };
+type Match = {
+  field: Field | null;
+  confidence: number;
+  source: ColumnMapping["source"];
+  note?: string;
+  ignored?: boolean;
+};
 
 const NONE: Match = { field: null, confidence: 0, source: "none" };
 
 /**
- * Gives each column of a table a field, or none (SPEC §5): by header name,
- * then near name or a name inside the header, then by contents. Columns with
- * no field are kept in `Asset.extras` under their label.
+ * Gives each column of a table a field, or none (SPEC §5): the user's choice
+ * first, then header name, near name or a name inside the header, then
+ * contents. Columns with no field are kept in `Asset.extras` under their
+ * label, unless the user chose to ignore them.
+ *
+ * `choices` are the user's, by column letter (SPEC §1).
  */
-export function mapColumns(table: Table): ColumnMapping[] {
+export function mapColumns(table: Table, choices: Record<string, ColumnChoice> = {}): ColumnMapping[] {
   const labels = columnLabels(table.columns);
   const headerUnsure = table.headerRow !== null && table.headerConfidence < 0.7;
 
@@ -33,13 +42,19 @@ export function mapColumns(table: Table): ColumnMapping[] {
       .filter((v) => !isEmptyValue(v))
       .slice(0, SAMPLE);
 
-    let match = column.header ? matchHeader(column.header) : null;
-    if (match?.field) match = checkContents(match, match.field, values);
-    if (!match?.field) match = matchContents(values) ?? match ?? NONE;
-    if (headerUnsure && match.field) {
-      match = cap(match, "The header row is unsure, so this match is too.");
+    const samples = [...new Set(values)].slice(0, 3);
+    const chosen = choices[column.letter];
+    let match: Match;
+    if (chosen !== undefined) {
+      match = userMatch(chosen);
+    } else {
+      let auto = column.header ? matchHeader(column.header) : null;
+      if (auto?.field) auto = checkContents(auto, auto.field, values);
+      if (!auto?.field) auto = matchContents(values) ?? auto ?? NONE;
+      if (headerUnsure && auto.field) auto = cap(auto, "The header row is unsure, so this match is too.");
+      match = auto;
     }
-    return { letter: column.letter, header: column.header, label: labels[i] ?? column.letter, match };
+    return { letter: column.letter, header: column.header, label: labels[i] ?? column.letter, samples, match };
   });
 
   // One column per field: the most confident wins, then the leftmost.
@@ -52,13 +67,23 @@ export function mapColumns(table: Table): ColumnMapping[] {
     if (!best || m.match.confidence > best.match.confidence) winners.set(field, m);
   }
 
-  return mapped.map(({ letter, header, label, match }) => {
+  return mapped.map(({ letter, header, label, samples, match }) => {
     const winner = match.field ? winners.get(match.field) : undefined;
     if (match.field && winner && winner.letter !== letter) {
-      match = { ...NONE, note: `Also looks like ${FIELD_LABELS[match.field]}; column ${winner.letter} was used.` };
+      const how = winner.match.source === "user" ? "was set by you" : "was used";
+      match = { ...NONE, note: `Also looks like ${FIELD_LABELS[match.field]}; column ${winner.letter} ${how}.` };
     }
-    const out: ColumnMapping = { letter, header, label, field: match.field, confidence: match.confidence, source: match.source };
+    const out: ColumnMapping = {
+      letter,
+      header,
+      label,
+      field: match.field,
+      confidence: match.confidence,
+      source: match.source,
+      samples,
+    };
     if (match.note) out.note = match.note;
+    if (match.ignored) out.ignored = true;
     return out;
   });
 }
@@ -76,6 +101,13 @@ export function columnLabels(columns: { letter: string; header: string }[]): str
     seen.add(label.toLowerCase());
     return label;
   });
+}
+
+/** The user's choice is trusted fully (SPEC §2). */
+function userMatch(choice: ColumnChoice): Match {
+  if (choice === "ignore") return { field: null, confidence: 1, source: "user", ignored: true };
+  if (choice === "none") return { field: null, confidence: 1, source: "user" };
+  return { field: choice, confidence: 1, source: "user" };
 }
 
 /** Step 1. Returns a no-field match with a note when the header is ambiguous. */

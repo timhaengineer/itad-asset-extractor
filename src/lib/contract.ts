@@ -7,6 +7,10 @@ import { SkippedRow } from "./detect/types";
 import { Asset, Field, Warning } from "./model";
 import { ReadError } from "./read/types";
 
+/** What the user set for one column. */
+export const ColumnChoice = z.union([Field, z.literal("none"), z.literal("ignore")]);
+export type ColumnChoice = z.infer<typeof ColumnChoice>;
+
 /** What the user fixed in the UI, by sheet name and column letter. Empty on the first run. */
 export const UserChoices = z.object({
   sheets: z
@@ -15,7 +19,8 @@ export const UserChoices = z.object({
       z.object({
         ignore: z.boolean().optional(),
         headerRow: z.number().int().positive().optional(),
-        columns: z.record(z.string(), z.union([Field, z.literal("ignore")])).optional(),
+        /** A field; "none": keep as an extra column; "ignore": drop the column. */
+        columns: z.record(z.string(), ColumnChoice).optional(),
         dateOrder: z.record(z.string(), z.enum(["dmy", "mdy"])).optional(),
       }),
     )
@@ -33,8 +38,16 @@ export const ColumnMapping = z.object({
   confidence: z.number().min(0).max(1),
   source: z.enum(["header", "fuzzy", "content", "user", "none"]),
   note: z.string().optional(),
+  /** True when the user chose to drop the column: it is in no field and not in extras. */
+  ignored: z.boolean().optional(),
+  /** Up to 3 different filled values, so the user can see what the column holds. */
+  samples: z.array(z.string()).max(3),
 });
 export type ColumnMapping = z.infer<typeof ColumnMapping>;
+
+/** A row near the top of a sheet, for choosing the header row: its first few filled cells. */
+export const PreviewRow = z.object({ row: z.number().int().positive(), text: z.string() });
+export type PreviewRow = z.infer<typeof PreviewRow>;
 
 const SheetBase = z.object({ name: z.string(), hidden: z.boolean() });
 
@@ -48,8 +61,15 @@ export const SheetResult = z.discriminatedUnion("status", [
     assetCount: z.number().int().nonnegative(),
     /** Set when most of this sheet's serials are in an earlier sheet. */
     copyOf: z.string().optional(),
+    /** The first filled rows (up to 20), to choose another header row from. */
+    preview: z.array(PreviewRow),
   }),
-  SheetBase.extend({ status: z.literal("no_table"), message: z.string().min(1) }),
+  SheetBase.extend({
+    status: z.literal("no_table"),
+    message: z.string().min(1),
+    /** So the user can pick a header row the app didn't find. */
+    preview: z.array(PreviewRow),
+  }),
   SheetBase.extend({ status: z.literal("ignored") }),
 ]);
 export type SheetResult = z.infer<typeof SheetResult>;

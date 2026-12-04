@@ -37,7 +37,7 @@ type UserChoices = {
   sheets?: Record<string /* sheet name */, {
     ignore?: boolean;                                      // e.g. a copied sheet
     headerRow?: number;                                    // 1-based
-    columns?: Record<string /* letter, "C" */, Field | "ignore">;
+    columns?: Record<string /* letter, "C" */, Field | "none" | "ignore">;  // none: keep as extra; ignore: drop
     dateOrder?: Record<string /* letter */, "dmy" | "mdy">;
   }>;
 };
@@ -57,8 +57,10 @@ type SheetResult =
   | { status: "table"; name: string; hidden: boolean;
       headerRow: number | null; headerConfidence: number;
       columns: ColumnMapping[]; skipped: SkippedRow[]; assetCount: number;
-      copyOf?: string }                                   // "looks like a copy of Sheet1"
-  | { status: "no_table"; name: string; hidden: boolean; message: string }
+      copyOf?: string;                                    // "looks like a copy of Sheet1"
+      preview: PreviewRow[] }                             // the first 20 filled rows
+  | { status: "no_table"; name: string; hidden: boolean; message: string;
+      preview: PreviewRow[] }                             // so the user can pick a header row anyway
   | { status: "ignored"; name: string; hidden: boolean }; // the user chose to ignore it
 
 /** How one column was mapped. The fix-mapping screen is built from this. */
@@ -70,7 +72,12 @@ type ColumnMapping = {
   confidence: number;                                     // 0 when source is "none"
   source: "header" | "fuzzy" | "content" | "user" | "none";  // none: no field matched
   note?: string;
+  ignored?: boolean;                                      // the user dropped it: not in extras either
+  samples: string[];                                      // up to 3 different filled values
 };
+
+/** A row near the top of a sheet, to choose the header row from. */
+type PreviewRow = { row: number; text: string };          // text: its first 4 filled cells
 
 type Field =
   | "assetTag" | "type" | "brand" | "model" | "serial" | "cpu" | "ramGb" | "storage"
@@ -92,6 +99,7 @@ type Summary = {
 |---|---|
 | Errors are values; `parseFile` never throws. `ok: false` only when the whole file can't be read. | The UI can't forget a `catch`. One bad sheet doesn't sink the file: it is `no_table`, and the other sheets are still read. |
 | Pure: the same input gives the same output. | Fixing the mapping is just calling it again with new `choices`. The UI holds no parsing state. |
+| `createParseSession(fileName, bytes)` gives a `parseFile` for one file that keeps what it read and each table it found (per header row). Each run returns exactly what `parseFile` would. | The worker keeps the session, so changing a column's field takes 0.17 s on a 9 MB CSV instead of 1.7 s, and the page only sends the new choices. |
 | Plain data only: no `Date`, classes or functions. | It can move to a Web Worker (`postMessage`) without changing, and the JSON export is close to a dump of it. |
 | User choices are keyed by sheet name and column letter, not header text. | Headers can be empty or repeated ("Notes" twice); letters are unique and stable. |
 | Warnings live at their level: file and sheet in `warnings`, a single asset's in `Asset.warnings`. | Asset warnings show in the table; the rest show in the warnings list. |
@@ -194,7 +202,7 @@ Each sheet keeps its name and hidden flag. A CSV is one sheet, named after the f
 - The header is the **first** row scoring at least 75% of the best.
 - **Header confidence:** 0.9 with 3 or more header words, or half its names being header words; else 0.6 with `HEADER_ROW_UNSURE`.
 - **No row qualifies:** if at least two rows look like asset data (contain a token like `16GB` or a serial), every column is matched by content, with `NO_HEADER_ROW` (header confidence 0.4). Otherwise the sheet is `no_table`.
-- The user can choose another header row (`choices.sheets[name].headerRow`).
+- The user can choose another header row (`choices.sheets[name].headerRow`), even in a sheet where no table was found. It is trusted fully (header confidence 1.0, no `HEADER_ROW_UNSURE`), and the rows under it are read by the rules below, so a header-like row under it still ends the table with `SECOND_TABLE`. A row past the end of the sheet is ignored.
 
 ### Rows under the header
 
@@ -614,7 +622,8 @@ One page. The brief judges "user experience, especially when things go wrong", a
 | The reader itself fails (a bug) | "Something went wrong", with what to try, and a button to try another file. The page never stays stuck on "Reading". |
 | Results | A summary on top, then the table, then skipped rows and warnings, which fold away |
 | A value the app isn't sure of | Colour plus an icon (for colour-blind users); hover shows the source, raw text and note. A **Needs review only** filter. |
-| A wrong guess | Change a column's field, pick another header row, set a column's date order, or ignore a sheet. The table updates at once. |
+| A wrong guess | Change a column's field, pick another header row, set a column's date order, or ignore a sheet. The results stay on screen, dimmed, with "Updating…" while the file is parsed again. |
+| A sheet with no table, or ignored | It still has a tab. A sheet with no table explains why and lets the user pick its header row; an ignored sheet can be included again. |
 
 **Try a sample file** loads `public/demo.xlsx`, made by the fixture script. It is not one of the brief's samples (those are not committed). It shows the main cases: a title block, misspelt headers, a description column, a monitor, a duplicate serial and a total row.
 
@@ -660,9 +669,9 @@ K    (no header)   Desk 4 · Desk 9 · Reception    [— not used — ▾]   kep
 E    Purchased     12/03/2021 · 2021-08-19 · …    [Purchase date ▾]  header 0.95  Date order: (•) Day first ( ) Month first
 ```
 
-- The field dropdown lists every field, `— not used —` (kept as extra) and `Ignore`.
-- **Header row** is a dropdown of the first 20 rows, each shown with its first cells.
-- **Reset** clears every choice for the sheet.
+- The field dropdown lists every field, `Not used: keep as an extra column` and `Ignore: leave it out`. A column the user set has an **Undo** link, back to the app's own match. An ignored column leaves the table.
+- **Header row** is a dropdown of the first 20 filled rows, each shown with its first cells, plus "Found by the app: row 4".
+- **Ignore this sheet**, and **Undo my changes to this sheet** (shown once there are any).
 - Any change calls `parseFile` again with the new choices; the table updates in place.
 
 ### Accessibility

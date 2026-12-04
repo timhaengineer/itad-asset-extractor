@@ -1,8 +1,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ParseResult, Progress, type SheetResult } from "./contract";
-import { parseFile } from "./pipeline";
+import { ParseResult, Progress, type SheetResult, type UserChoices } from "./contract";
+import { createParseSession, parseFile } from "./pipeline";
 
 const ROOT = join(__dirname, "..", "..");
 const FIXTURES = join(ROOT, "fixtures");
@@ -58,9 +58,9 @@ describe("parseFile", () => {
     ]);
     const sheet = tableSheet(r.sheets, "a");
     expect(sheet.columns).toEqual([
-      { letter: "A", header: "Serial", label: "Serial", field: "serial", confidence: 0.95, source: "header" },
-      { letter: "B", header: "", label: "Column B", field: null, confidence: 0, source: "none" },
-      { letter: "C", header: "RAM", label: "RAM", field: "ramGb", confidence: 0.95, source: "header" },
+      { letter: "A", header: "Serial", label: "Serial", field: "serial", confidence: 0.95, source: "header", samples: ["7HKQ2M3", "PF3XA9B1"] },
+      { letter: "B", header: "", label: "Column B", field: null, confidence: 0, source: "none", samples: ["Desk 4"] },
+      { letter: "C", header: "RAM", label: "RAM", field: "ramGb", confidence: 0.95, source: "header", samples: ["16GB", "8GB"] },
     ]);
     expect(sheet.assetCount).toBe(2);
   });
@@ -68,7 +68,13 @@ describe("parseFile", () => {
   it("reads the other sheets when one has no table, and says why", () => {
     const r = ok(parse("demo.xlsx", bytesOf(join(ROOT, "public/demo.xlsx"))));
     const readMe = r.sheets.find((s) => s.name === "Read me");
-    expect(readMe).toEqual({ status: "no_table", name: "Read me", hidden: false, message: expect.any(String) });
+    expect(readMe).toEqual({
+      status: "no_table",
+      name: "Read me",
+      hidden: false,
+      message: expect.any(String),
+      preview: expect.any(Array),
+    });
     expect(r.sheets.filter((s) => s.status === "table").length).toBeGreaterThanOrEqual(2);
     expect(r.assets.length).toBeGreaterThan(0);
   });
@@ -138,6 +144,57 @@ describe("parseFile", () => {
       expect(result.ok).toBe(false);
       expect(events.every((e) => e.step === "read")).toBe(true);
     });
+  });
+
+  describe("the user's choices", () => {
+    const csv = utf8("IT asset list\nSerial,Thing,RAM\n7HKQ2M3,Desk 4,16GB\nPF3XA9B1,Desk 9,8GB\n");
+
+    it("reads from the header row the user picked, trusting it fully", () => {
+      const r = ok(parse("a.csv", csv, { sheets: { a: { headerRow: 2 } } }));
+      expect(tableSheet(r.sheets, "a")).toMatchObject({ headerRow: 2, headerConfidence: 1, assetCount: 2 });
+    });
+
+    it("still stops at a header-like row under a picked header, and says so", () => {
+      // Picking the title: the real header below it looks like a second table.
+      const r = ok(parse("a.csv", csv, { sheets: { a: { headerRow: 1 } } }));
+      expect(tableSheet(r.sheets, "a")).toMatchObject({ headerRow: 1, assetCount: 0 });
+      expect(r.warnings).toContainEqual(expect.objectContaining({ code: "SECOND_TABLE", row: 2 }));
+    });
+
+    it("drops an ignored column, and keeps a 'none' column as an extra", () => {
+      const r = ok(parse("a.csv", csv, { sheets: { a: { columns: { B: "none", C: "ignore" } } } }));
+      expect(r.assets[0]?.extras).toEqual({ Serial: "7HKQ2M3", Thing: "Desk 4" });
+      expect(tableSheet(r.sheets, "a").columns[2]).toMatchObject({ field: null, source: "user", ignored: true });
+    });
+
+    it("previews the first filled rows, to choose a header from", () => {
+      const r = ok(parse("a.csv", csv));
+      expect(tableSheet(r.sheets, "a").preview.slice(0, 2)).toEqual([
+        { row: 1, text: "IT asset list" },
+        { row: 2, text: "Serial · Thing · RAM" },
+      ]);
+    });
+
+    it("lets a sheet with no table found become one, with a preview to choose from", () => {
+      const bytes = bytesOf(join(FIXTURES, "broken/no-table.xlsx"));
+      const before = ok(parse("n.xlsx", bytes)).sheets[0];
+      expect(before).toMatchObject({ status: "no_table", preview: [{ row: 1 }, { row: 2 }, { row: 4 }] });
+      const after = ok(parse("n.xlsx", bytes, { sheets: { "Read me": { headerRow: 1 } } }));
+      expect(after.sheets[0]).toMatchObject({ status: "table", headerRow: 1 });
+    });
+  });
+
+  it("a session gives the same results as parseFile, choice after choice", () => {
+    const bytes = bytesOf(join(ROOT, "public/demo.xlsx"));
+    const session = createParseSession("demo.xlsx", bytes);
+    const runs: UserChoices[] = [
+      {},
+      { sheets: { Assets: { columns: { D: "serial" } } } },
+      { sheets: { Assets: { headerRow: 1 } } },
+      { sheets: { "Old list": { ignore: true } } },
+      {},
+    ];
+    for (const choices of runs) expect(session(choices)).toEqual(parseFile("demo.xlsx", bytes, choices));
   });
 
   it("gives the same result for the same input", () => {

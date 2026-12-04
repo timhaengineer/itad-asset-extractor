@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useReducer, useRef } from "react";
-import type { ParseResult, Progress } from "@/lib/contract";
+import type { ParseResult, Progress, UserChoices } from "@/lib/contract";
 import { MAX_FILE_BYTES, readError } from "@/lib/read/errors";
 import type { ReadError } from "@/lib/read/types";
 import { ErrorPanel, type ShownError } from "./ErrorPanel";
@@ -18,13 +18,15 @@ type State =
   | { kind: "idle" }
   | { kind: "reading"; fileName: string; progress: Progress | null }
   | { kind: "failed"; fileName: string; error: ShownError }
-  | { kind: "done"; result: ReadOk };
+  /** `updating`: the user changed a choice, and the file is being parsed again. */
+  | { kind: "done"; result: ReadOk; choices: UserChoices; updating: boolean };
 
 type Action =
   | { type: "start"; fileName: string }
   | { type: "progress"; progress: Progress }
   | { type: "fail"; error: ShownError }
   | { type: "done"; result: ReadOk }
+  | { type: "rerun"; choices: UserChoices }
   | { type: "reset" };
 
 function reducer(state: State, action: Action): State {
@@ -34,7 +36,19 @@ function reducer(state: State, action: Action): State {
     case "reset":
       return { kind: "idle" };
   }
-  // Progress and outcomes only count while a file is being read.
+  if (state.kind === "done") {
+    switch (action.type) {
+      case "rerun":
+        return { ...state, choices: action.choices, updating: true };
+      case "done":
+        return state.updating ? { ...state, result: action.result, updating: false } : state;
+      case "fail":
+        return state.updating ? { kind: "failed", fileName: state.result.file.name, error: action.error } : state;
+      default:
+        return state;
+    }
+  }
+  // Otherwise progress and outcomes only count while a file is being read.
   if (state.kind !== "reading") return state;
   switch (action.type) {
     case "progress":
@@ -42,7 +56,9 @@ function reducer(state: State, action: Action): State {
     case "fail":
       return { kind: "failed", fileName: state.fileName, error: action.error };
     case "done":
-      return { kind: "done", result: action.result };
+      return { kind: "done", result: action.result, choices: {}, updating: false };
+    case "rerun":
+      return state;
   }
 }
 
@@ -77,8 +93,8 @@ export function AssetExtractor() {
       const mine = ++session.current;
       dispatch({ type: "start", fileName });
       try {
-        const bytes = new Uint8Array(await load());
-        if (mine === session.current) parser.parse(fileName, bytes);
+        const bytes = await load();
+        if (mine === session.current) parser.open(fileName, bytes);
       } catch {
         if (mine === session.current) dispatch({ type: "fail", error: UNEXPECTED });
       }
@@ -114,6 +130,15 @@ export function AssetExtractor() {
     dispatch({ type: "reset" });
   }, []);
 
+  /** The user changed a choice: parse again with it, keeping the results on screen meanwhile. */
+  const changeChoices = useCallback(
+    (choices: UserChoices) => {
+      dispatch({ type: "rerun", choices });
+      parser.rerun(choices);
+    },
+    [parser],
+  );
+
   const cancel = useCallback(() => {
     parser.cancel();
     reset();
@@ -127,6 +152,15 @@ export function AssetExtractor() {
     case "failed":
       return <ErrorPanel fileName={state.fileName} error={state.error} onRetry={reset} />;
     case "done":
-      return <Results result={state.result} onFile={openFile} onReset={reset} />;
+      return (
+        <Results
+          result={state.result}
+          choices={state.choices}
+          updating={state.updating}
+          onChoicesChange={changeChoices}
+          onFile={openFile}
+          onReset={reset}
+        />
+      );
   }
 }

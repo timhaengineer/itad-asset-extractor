@@ -12,10 +12,14 @@ import type { Column, DataRow, FindTableResult, SkippedRow, Table } from "./type
  * good, the first wins, and a later one ends the table as a second table.
  * Scores are ranked rules of thumb, not probabilities.
  */
-export function findTable(sheet: Sheet): FindTableResult {
+export function findTable(sheet: Sheet, chosenHeaderRow?: number): FindTableResult {
   const rows = sheet.rows.map((r) => r.map(clean));
+  // A row the user picked is trusted as it is; past the end of the sheet, it's ignored.
+  if (chosenHeaderRow !== undefined && chosenHeaderRow <= rows.length) {
+    return { found: true, table: readTable(sheet.name, rows, chosenHeaderRow - 1, true) };
+  }
   const header = chooseHeaderRow(rows);
-  if (header !== null) return { found: true, table: readTable(sheet.name, rows, header) };
+  if (header !== null) return { found: true, table: readTable(sheet.name, rows, header, false) };
 
   const headerless = readHeaderless(sheet.name, rows);
   if (headerless) return { found: true, table: headerless };
@@ -138,7 +142,7 @@ function isNote(row: string[], width: number): boolean {
   return NOTE_PREFIX.test(only) || !/\d/.test(only);
 }
 
-function readTable(sheet: string, rows: string[][], headerIndex: number): Table {
+function readTable(sheet: string, rows: string[][], headerIndex: number, chosen: boolean): Table {
   const headerCells = rows[headerIndex] ?? [];
   const header = scoreRow(headerCells);
   const headerRow = headerIndex + 1;
@@ -186,7 +190,7 @@ function readTable(sheet: string, rows: string[][], headerIndex: number): Table 
     kept.push({ row, cells: r });
   }
 
-  const confident = header.hits >= 3 || header.hits / header.cells >= 0.5;
+  const confident = chosen || header.hits >= 3 || header.hits / header.cells >= 0.5;
   if (!confident) {
     warnings.push({
       code: "HEADER_ROW_UNSURE",
@@ -199,7 +203,7 @@ function readTable(sheet: string, rows: string[][], headerIndex: number): Table 
   return {
     sheet,
     headerRow,
-    headerConfidence: confident ? 0.9 : 0.6,
+    headerConfidence: chosen ? 1 : confident ? 0.9 : 0.6,
     ...shape(headerCells, kept),
     skipped,
     warnings,

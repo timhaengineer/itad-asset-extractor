@@ -205,6 +205,38 @@ describe("step 3: checks and conflicts", () => {
   });
 });
 
+describe("the user's choices", () => {
+  const t = () => table(["Serial", "Thing", "RAM"], [["X1", "7HKQ2M3", "8GB"], ["X2", "PF3XA9B1", "16GB"]]);
+
+  it("sets a column's field, fully trusted", () => {
+    const m = mapColumns(t(), { B: "serial" });
+    expect(m[1]).toMatchObject({ field: "serial", source: "user", confidence: 1 });
+  });
+
+  it("wins over an automatic match for the same field", () => {
+    const m = mapColumns(t(), { B: "serial" });
+    expect(m[0]).toMatchObject({ field: null, source: "none", note: expect.stringMatching(/column B/) });
+  });
+
+  it("'none' keeps the column as an extra; 'ignore' drops it", () => {
+    const m = mapColumns(t(), { A: "none", C: "ignore" });
+    expect(m[0]).toMatchObject({ field: null, source: "user", confidence: 1 });
+    expect(m[0]?.ignored).toBeUndefined();
+    expect(m[2]).toMatchObject({ field: null, source: "user", ignored: true });
+  });
+
+  it("ignores a choice for a column the table doesn't have", () => {
+    expect(fields(mapColumns(t(), { Z: "cpu" }))).toEqual(fields(mapColumns(t())));
+  });
+});
+
+describe("samples", () => {
+  it("shows up to 3 different filled values per column", () => {
+    const m = map(table(["Make"], [["Dell"], ["Dell"], ["N/A"], ["HP"], ["Lenovo"], ["Apple"]].map((r) => r)));
+    expect(m[0]?.samples).toEqual(["Dell", "HP", "Lenovo"]);
+  });
+});
+
 describe("fixtures", () => {
   it("messy-headers.xlsx: misspelt headers by near name, the empty header left unmapped", () => {
     const m = map(tableFrom(join(FIXTURES, "messy-headers.xlsx")));

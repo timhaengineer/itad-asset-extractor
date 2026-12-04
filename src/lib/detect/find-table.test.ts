@@ -19,8 +19,8 @@ function sheet(rows: string[][], name = "S"): Sheet {
   return { name, hidden: false, rows };
 }
 
-function tableOf(s: Sheet): Table {
-  const result = findTable(s);
+function tableOf(s: Sheet, headerRow?: number): Table {
+  const result = findTable(s, headerRow);
   expect(FindTableResult.parse(result)).toEqual(result);
   if (!result.found) throw new Error(`no table: ${result.message}`);
   return result.table;
@@ -202,6 +202,33 @@ describe("reading the rows under the header", () => {
     );
     expect(dataRowNumbers(t)).toEqual([2, 3]);
     expect(t.warnings).toEqual([]);
+  });
+});
+
+describe("a header row chosen by the user", () => {
+  const rows = [["Asset register"], ["Serial", "Model"], ["X1", "Latitude 5420"], ["X2", "EliteBook 840"]];
+
+  it("uses that row, fully trusted, with no unsure warning", () => {
+    const t = tableOf(sheet([["Thing", "Gizmo"], ["7HKQ2M3", "16GB"], ["PF3XA9B1", "8GB"]]), 1);
+    expect(t.headerRow).toBe(1);
+    expect(t.headerConfidence).toBe(1);
+    expect(t.warnings).toEqual([]);
+  });
+
+  it("can pick a row the app didn't, even the title", () => {
+    const t = tableOf(sheet(rows), 1);
+    expect(t.headerRow).toBe(1);
+    expect(t.columns.map((c) => c.header)).toEqual(["Asset register"]);
+  });
+
+  it("turns a sheet with no table found into a table", () => {
+    const s = sheet([["Kept by the finance team."], ["Who", "Where"], ["Sam", "Level 2"]]);
+    expect(findTable(s).found).toBe(false);
+    expect(tableOf(s, 2).rows.map((r) => r.row)).toEqual([3]);
+  });
+
+  it("falls back to finding the header when the row is past the end of the sheet", () => {
+    expect(tableOf(sheet(rows), 99).headerRow).toBe(2);
   });
 });
 

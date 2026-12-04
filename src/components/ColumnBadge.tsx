@@ -47,6 +47,7 @@ export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
   const { field, confidence, source, note } = mapping;
   const unsure = field !== null && confidence < REVIEW;
 
+  const ignored = mapping.ignored === true;
   const look =
     field === null
       ? "border-foreground/15 text-foreground/55"
@@ -54,6 +55,7 @@ export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
         ? "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/50 dark:text-amber-100"
         : "border-green-600/40 bg-green-50 text-green-900 dark:bg-green-950/40 dark:text-green-100";
   const icon = field === null ? "—" : unsure ? "⚠" : "✓";
+  const text = ignored ? "ignored" : field === null ? "not used" : FIELD_NAMES[field];
 
   return (
     <span className="group relative inline-block">
@@ -63,7 +65,7 @@ export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
         className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 ${look}`}
       >
         <span aria-hidden>{icon}</span>
-        {field === null ? "not used" : FIELD_NAMES[field]}
+        {text}
         {unsure && <span className="sr-only"> (check this)</span>}
       </span>
       <span
@@ -71,7 +73,9 @@ export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
         role="tooltip"
         className="invisible absolute top-full left-0 z-20 mt-1 w-64 rounded-md border border-foreground/15 bg-background p-2.5 text-xs font-normal whitespace-normal text-foreground shadow-lg group-focus-within:visible group-hover:visible"
       >
-        <span className="block">{SOURCES[source]}</span>
+        <span className="block">
+          {ignored ? "You chose to leave this column out." : source === "user" && field === null ? "You chose to keep this column as an extra, unmapped." : SOURCES[source]}
+        </span>
         {note && <span className="mt-1 block">{note}</span>}
         {field !== null && (
           <span className="mt-1 block text-foreground/70">

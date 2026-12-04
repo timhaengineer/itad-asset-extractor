@@ -1,9 +1,10 @@
-import type { ParseResult, Progress, SheetResult, Summary, UserChoices } from "./contract";
+import type { ParseResult, PreviewRow, Progress, SheetResult, Summary, UserChoices } from "./contract";
 import { findTable } from "./detect/find-table";
 import { mapColumns } from "./detect/map-columns";
-import type { Table } from "./detect/types";
+import type { FindTableResult, Table } from "./detect/types";
 import { type Asset, type Extracted, needsReview, type Warning } from "./model";
 import { readFile } from "./read/read-file";
+import type { ReadResult, Sheet } from "./read/types";
 
 /**
  * The one function the UI calls (SPEC §1). Pure: the same input gives the
@@ -23,79 +24,119 @@ export function parseFile(
   choices: UserChoices = {},
   onProgress: (progress: Progress) => void = () => {},
 ): ParseResult {
-  onProgress({ step: "read", done: 0, total: 0 });
-  const read = readFile(fileName, bytes);
-  onProgress({ step: "read", done: 0, total: 0 });
-  if (!read.ok) return { ok: false, error: read.error };
+  return createParseSession(fileName, bytes)(choices, onProgress);
+}
 
-  const warnings: Warning[] = [...read.warnings];
+type Parse = (choices?: UserChoices, onProgress?: (progress: Progress) => void) => ParseResult;
 
-  // Find every sheet's table first, so building knows how many rows there are.
-  const found: (SheetResult | { status: "found"; table: Table; hidden: boolean })[] = [];
-  const findProgress = reporter("find", read.sheets.length, onProgress);
-  read.sheets.forEach((sheet, i) => {
-    const base = { name: sheet.name, hidden: sheet.hidden };
-    if (choices.sheets?.[sheet.name]?.ignore) {
-      found.push({ status: "ignored", ...base });
-    } else {
-      const result = findTable(sheet);
-      if (result.found) {
-        found.push({ status: "found", table: result.table, hidden: sheet.hidden });
-        warnings.push(...result.table.warnings);
+/**
+ * `parseFile` for one file, run as often as the user changes their choices.
+ * Reading the file and finding each table (the slow steps) are done once per
+ * file and header row, then reused, so a change of mapping is quick. Each
+ * run gives exactly what `parseFile` would.
+ */
+export function createParseSession(fileName: string, bytes: Uint8Array): Parse {
+  let read: ReadResult | null = null;
+  const tables = new Map<string, FindTableResult>();
+  const previews = new Map<string, PreviewRow[]>();
+
+  return (choices = {}, onProgress = () => {}) => {
+    onProgress({ step: "read", done: 0, total: 0 });
+    read ??= readFile(fileName, bytes);
+    onProgress({ step: "read", done: 0, total: 0 });
+    if (!read.ok) return { ok: false, error: read.error };
+
+    const warnings: Warning[] = [...read.warnings];
+
+    // Find every sheet's table first, so building knows how many rows there are.
+    const found: (SheetResult | { status: "found"; table: Table; hidden: boolean; preview: PreviewRow[] })[] = [];
+    const findProgress = reporter("find", read.sheets.length, onProgress);
+    read.sheets.forEach((sheet, i) => {
+      const base = { name: sheet.name, hidden: sheet.hidden };
+      const choice = choices.sheets?.[sheet.name];
+      if (choice?.ignore) {
+        found.push({ status: "ignored", ...base });
       } else {
-        found.push({ status: "no_table", ...base, message: result.message });
+        const key = `${sheet.name}\u0000${choice?.headerRow ?? ""}`;
+        const result = tables.get(key) ?? findTable(sheet, choice?.headerRow);
+        tables.set(key, result);
+        const preview = previews.get(sheet.name) ?? previewRows(sheet);
+        previews.set(sheet.name, preview);
+        if (result.found) {
+          found.push({ status: "found", table: result.table, hidden: sheet.hidden, preview });
+          warnings.push(...result.table.warnings);
+        } else {
+          found.push({ status: "no_table", ...base, message: result.message, preview });
+        }
       }
-    }
-    findProgress(i + 1);
-  });
+      findProgress(i + 1);
+    });
 
-  const totalRows = found.reduce((n, f) => n + (f.status === "found" ? f.table.rows.length : 0), 0);
-  const buildProgress = reporter("build", totalRows, onProgress);
-  let built = 0;
-  const assets: Asset[] = [];
-  const sheets: SheetResult[] = found.map((f) => {
-    if (f.status !== "found") return f;
-    const { table } = f;
-    const columns = mapColumns(table);
+    const totalRows = found.reduce((n, f) => n + (f.status === "found" ? f.table.rows.length : 0), 0);
+    const buildProgress = reporter("build", totalRows, onProgress);
+    let built = 0;
+    const assets: Asset[] = [];
+    const sheets: SheetResult[] = found.map((f) => {
+      if (f.status !== "found") return f;
+      const { table } = f;
+      const columns = mapColumns(table, choices.sheets?.[table.sheet]?.columns);
 
-    // Until values are normalized and built into fields (tasks 8–10), every
-    // column's raw text stays in extras, under its label.
-    for (const row of table.rows) {
-      const extras: Record<string, string> = {};
-      columns.forEach((c, i) => {
-        const value = row.cells[i] ?? "";
-        if (value !== "") extras[c.label] = value;
-      });
-      assets.push({
-        rowRef: { sheet: table.sheet, row: row.row },
-        isComputer: true,
-        unreadable: {},
-        extras,
-        warnings: [],
-      });
-      buildProgress(++built);
-    }
+      // Until values are normalized and built into fields (tasks 8–10), every
+      // column's raw text stays in extras, under its label. Ignored columns don't.
+      for (const row of table.rows) {
+        const extras: Record<string, string> = {};
+        columns.forEach((c, i) => {
+          const value = row.cells[i] ?? "";
+          if (value !== "" && !c.ignored) extras[c.label] = value;
+        });
+        assets.push({
+          rowRef: { sheet: table.sheet, row: row.row },
+          isComputer: true,
+          unreadable: {},
+          extras,
+          warnings: [],
+        });
+        buildProgress(++built);
+      }
+
+      return {
+        status: "table",
+        name: table.sheet,
+        hidden: f.hidden,
+        headerRow: table.headerRow,
+        headerConfidence: table.headerConfidence,
+        columns,
+        skipped: table.skipped,
+        assetCount: table.rows.length,
+        preview: f.preview,
+      };
+    });
 
     return {
-      status: "table",
-      name: table.sheet,
-      hidden: f.hidden,
-      headerRow: table.headerRow,
-      headerConfidence: table.headerConfidence,
-      columns,
-      skipped: table.skipped,
-      assetCount: table.rows.length,
+      ok: true,
+      file: { name: fileName, sizeBytes: bytes.length },
+      sheets,
+      assets,
+      summary: summarize(assets, sheets),
+      warnings,
     };
-  });
-
-  return {
-    ok: true,
-    file: { name: fileName, sizeBytes: bytes.length },
-    sheets,
-    assets,
-    summary: summarize(assets, sheets),
-    warnings,
   };
+}
+
+/** How many rows, and cells per row, the header-row choice shows. */
+const PREVIEW_ROWS = 20;
+const PREVIEW_CELLS = 4;
+
+/** The first filled rows of a sheet, each as its first few filled cells. */
+function previewRows(sheet: Sheet): PreviewRow[] {
+  const out: PreviewRow[] = [];
+  for (let r = 0; r < sheet.rows.length && out.length < PREVIEW_ROWS; r++) {
+    const cells = (sheet.rows[r] ?? []).map((c) => c.replace(/\s+/g, " ").trim()).filter(Boolean);
+    if (cells.length === 0) continue;
+    const text = cells.slice(0, PREVIEW_CELLS).join(" · ");
+    out.push({ row: r + 1, text: text.length > 80 ? `${text.slice(0, 79)}…` : text });
+  }
+  return out;
 }
 
 /**

@@ -1,12 +1,14 @@
 import type { ParseResult, Progress, UserChoices } from "@/lib/contract";
 
-/** Sent to the parse worker. `id` lets the page drop answers to older requests. */
-export type ParseRequest = {
-  id: number;
-  fileName: string;
-  bytes: Uint8Array;
-  choices: UserChoices;
-};
+/**
+ * Sent to the parse worker. `open` hands over a new file (its bytes are
+ * moved, not copied); `rerun` parses the open file again with new choices,
+ * reusing what the worker already read. `id` lets the page drop answers to
+ * older requests.
+ */
+export type ParseRequest =
+  | { id: number; kind: "open"; fileName: string; bytes: ArrayBuffer; choices: UserChoices }
+  | { id: number; kind: "rerun"; choices: UserChoices };
 
 /**
  * What came of a parse. `parseFile` returns errors as values, so `crashed`
