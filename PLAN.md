@@ -126,7 +126,7 @@ Tasks are ordered as a **walking skeleton**: after task 5 the app runs end to en
 | 6 | Map columns to fields: name, fuzzy name, content. UI: mapped field per column, confidence colour and icon, source on hover | Both samples map correctly; tests for misspelt and unnamed headers; checked in the browser | Must | 60m | [x] |
 | 7 | UI: fix mapping (column dropdowns, header row choice, ignore a sheet) | Changing a column or the header row updates the table | Must | 45m | [x] |
 | 8 | Normalizers: RAM, storage, screen, CPU, date, brand, type. UI: clean values, dates shown as `3 Apr 2021`, date order per column | The brief's examples ("16 gig", "16GB", "16384 MB" → 16 GB) pass; changing a column's date order updates the table | Must | 60m | [x] |
-| 9 | Parse combined descriptions | The brief's examples ("HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in", "Dell Lat 5420 i7 16GB") pass | Must | 45m | [ ] |
+| 9 | Parse combined descriptions | The brief's examples ("HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in", "Dell Lat 5420 i7 16GB") pass | Must | 45m | [x] |
 | 10 | Build an Asset per row; warn on column vs description conflicts. UI: value warnings in the cell | Its own tests pass; checked in the browser | Must | 40m | [ ] |
 | 11 | Classify by product line; spot non-computers. UI: non-computers marked | Its own tests pass | Must | 30m | [ ] |
 | 12 | Checks: duplicate serials, copied sheets, summary. UI: summary, **Needs review only** filter | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 45m | [ ] |

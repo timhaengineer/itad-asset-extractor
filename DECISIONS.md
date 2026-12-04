@@ -80,6 +80,13 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | A date read in the order the user chose has source `user`, so it isn't flagged. | The user settled it; flagging it again would ask the same question twice. |
 | Table formatting lives in `src/lib/format.ts` (`fieldValue`). | Pure and testable; export (task 13) can use it too. |
 
+## Task 9: combined descriptions
+
+| Decision | Why |
+|---|---|
+| `describe` returns values with their piece, cap and note; it is not yet wired into the table. Merging with column values (and `VALUE_CONFLICT`) is task 10. | One task, one step: describe can be tested alone on the brief's examples. |
+| SPEC §7 gained: more short forms, the CPU word rule, `MacBook`/`iPad`/`iPhone` not as type words, what a "known server" is, and a 0.6 cap on a model that is only leftover text. | Found while writing tests: `MacBook Pro` would have been typed Laptop and lost from the model; `i3-10105 8 GB` took the `8` into the CPU. |
+
 ## Dependencies
 
 | Package | Why |

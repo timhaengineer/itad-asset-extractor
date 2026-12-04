@@ -473,7 +473,14 @@ Pieces are found in this order, each removed from the text before the next step:
 7. **Type:** a type word (§6), e.g. `laptop`, `monitor`, `NAS`, `server`. `display` and `screen` are not type words here, as descriptions use them for the screen (`14in display`).
 8. **Model:** the text left over, without separators and brackets.
 
-Separators: ` / `, `|`, `,`, ` - `, `;` and brackets. Known abbreviations are expanded with a note and a cap of 0.6: `Lat` → Latitude (Dell).
+Separators: ` / `, `|`, `,`, ` - `, `;` and brackets. Known abbreviations at the front of the model are expanded with a note and a cap of 0.6: `Lat` → Latitude, `Opti` → OptiPlex, `Prec` → Precision (Dell); `EB` → EliteBook, `PB` → ProBook, `ED` → EliteDesk (HP); `TP` → ThinkPad, `TC` → ThinkCentre (Lenovo).
+
+More rules:
+- A CPU takes a count and maker before its family (`2x`, `Intel`), a suffix joined on (`i7-1165G7`), then up to two words that are a tier (`Gold`, `Max`) or hold a digit (`5318Y`), stopping at a size (`8 GB`).
+- `MacBook`, `iPad` and `iPhone` are model names here, not type words (classify reads them from the model).
+- A "known server" (step 5) is text with a `server` or `NAS` type word.
+- When the text has nothing but leftover words (no brand, spec or type), they are kept as the model, capped at 0.6: "Only plain text; it may not be a model."
+- `describe` returns each value with the piece it came from (`raw`), its cap and note, plus notes on sizes left out.
 
 ### Examples
 
