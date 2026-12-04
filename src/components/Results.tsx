@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ParseResult, SheetResult, UserChoices } from "@/lib/contract";
+import { exportName, toCsv, toJson } from "@/lib/export/export";
 import { IgnoredSheet, NoTableSheet, SheetActions } from "./FixMapping";
 import { SheetView } from "./SheetView";
 import { WarningsList, formatBytes, plural } from "./ui";
@@ -49,6 +50,7 @@ export function Results({ result, choices, updating, onChoicesChange, onFile, on
             </span>
           )}
           <FilePicker onFile={onFile} label="Upload another file" />
+          {hasTable && <ExportButtons result={result} disabled={updating} />}
         </div>
       </header>
 
@@ -219,6 +221,33 @@ function SheetTabs({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Downloads the assets shown, as CSV or JSON (SPEC §11). Made in the browser: nothing is uploaded. */
+function ExportButtons({ result, disabled }: { result: ReadOk; disabled: boolean }) {
+  const download = (ext: "csv" | "json") => {
+    const body = ext === "csv" ? toCsv(result.assets) : toJson(result.file.name, result.summary, result.assets);
+    const type = ext === "csv" ? "text/csv;charset=utf-8" : "application/json";
+    const url = URL.createObjectURL(new Blob([body], { type }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = exportName(result.file.name, ext);
+    link.click();
+    // Revoked a little later: some browsers start the download after `click()` returns.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const look =
+    "rounded-lg border border-foreground/25 px-4 py-2 text-sm font-medium hover:bg-foreground/5 disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600";
+  return (
+    <div className="flex gap-2">
+      <button type="button" className={look} disabled={disabled} onClick={() => download("csv")}>
+        Export CSV
+      </button>
+      <button type="button" className={look} disabled={disabled} onClick={() => download("json")}>
+        Export JSON
+      </button>
     </div>
   );
 }

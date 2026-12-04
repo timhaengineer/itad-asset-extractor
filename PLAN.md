@@ -130,7 +130,7 @@ Tasks are ordered as a **walking skeleton**: after task 5 the app runs end to en
 | 10 | Build an Asset per row; warn on column vs description conflicts. UI: value warnings in the cell | Its own tests pass; checked in the browser | Must | 40m | [x] |
 | 11 | Classify by product line; spot non-computers. UI: non-computers marked | Its own tests pass | Must | 30m | [x] |
 | 12 | Checks: duplicate serials, copied sheets, summary. UI: summary, **Needs review only** filter | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 45m | [x] |
-| 13 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [ ] |
+| 13 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [x] |
 | 14 | UI smoke tests (Playwright): the demo file, a broken file, changing a column, export. Run by `npm run e2e`, not in `npm run check` | `npm run e2e` passes | Nice | 40m | [ ] |
 | 15 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
 | 16 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |

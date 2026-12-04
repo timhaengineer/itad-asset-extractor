@@ -602,10 +602,12 @@ UTF-8 with a byte order mark (so Excel shows `é` and `ü` right), CRLF line end
 | `purchase_date` | `yyyy-mm-dd` |
 | `assigned_to`, `location`, `notes` | Text |
 | `needs_review` | `yes` / `no` |
-| `review_notes` | Each flagged field and why: `ram: lone size, ≤ 64 GB taken as RAM; serial: duplicate` |
+| `review_notes` | Each flagged field and why, in column order: its warnings, or else its note. A value that couldn't be read is kept here, with its raw text. Warnings not about one field come last. `serial: This serial is also on Assets, row 7.; ram: A lone size without a marker; taken as RAM.` |
 | `extra: <header>` | One per extra column |
 
-A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so Excel won't run it as a formula.
+A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so Excel won't run it as a formula. Number cells (`ram_gb`, `storage_gb`, `screen_in`, `row`) are written as numbers, not escaped.
+
+A copied sheet's repeated assets are exported too, as they are shown in the table; the summary counts them once (§10).
 
 ### JSON
 
@@ -613,7 +615,7 @@ A text cell starting with `=`, `+`, `-`, `@`, tab or carriage return gets a lead
 { schemaVersion: 1, file: { name }, summary: Summary, assets: Asset[] }
 ```
 
-Each value keeps `value`, `confidence`, `source`, `raw` and `note`. Named `<file>-assets.json`.
+Each value keeps `value`, `confidence`, `source`, `raw` and `note`. Named `<file>-assets.json`. Written compact, not indented: it is for other programs, and indenting makes a large export half as big again.
 
 ---
 

@@ -118,6 +118,15 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | The copied-sheet warning shows as a banner with **Ignore this sheet**, not in the sheet's warnings list. | SPEC §12's layout puts it above the table with the button; one place, not two. |
 | New fixture `multi-sheet.xlsx`, as PLAN §5 planned: a list, its copy with one new row, a junk sheet and a hidden sheet. | The samples have no copied sheet (their `Sheet1 (2)` shares no serials), so "counted once" needed a file to test it. |
 
+## Task 13: export
+
+| Decision | Why |
+|---|---|
+| `review_notes` gives a field's warnings if it has any, else its note, in column order. A value that couldn't be read appears there with its raw text (its cell is empty). Added to SPEC §11. | A conflict has both a note and a warning saying the same thing; one is enough. The raw text must survive export, but in its column it would look like a real value. |
+| Export runs in the browser (a Blob download); nothing is sent anywhere. | Same rule as parsing: no data leaves the browser. |
+| JSON is written compact, not indented. Added to SPEC §11. | Measured on the 9 MB test file (97,000 rows): indented 254 MB, compact 163 MB, in 0.5 s. The size is the per-value confidence, source, raw text and note, which the brief's "keep what was guessed" needs. CSV is 22 MB in 0.5 s. |
+| describe and classify make their word patterns once, not on every row. | Found while timing export: parsing the 9 MB file had grown from 1.7 s (task 7) to 10.4 s, nearly all in building ~100 patterns per row. Now 3.6 s: read 0.65 s, find 0.86 s, build 1.75 s (describe 1.3 s, as every row has a description), classify and checks 0.3 s. |
+
 ## Dependencies
 
 | Package | Why |
