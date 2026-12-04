@@ -53,7 +53,10 @@ export function Results({ result, choices, updating, onChoicesChange, onFile, on
       </header>
 
       {hasTable ? (
-        <SummaryBar summary={result.summary} />
+        <div className="flex flex-col gap-2">
+          <SummaryBar summary={result.summary} />
+          <TypeCounts byType={result.summary.byType} />
+        </div>
       ) : (
         <NoTableAnywhere onReset={onReset} />
       )}
@@ -62,8 +65,8 @@ export function Results({ result, choices, updating, onChoicesChange, onFile, on
         <ul className="flex flex-col gap-1 rounded-lg border border-foreground/15 bg-foreground/[0.03] px-4 py-3 text-sm">
           {noTables.map((s) => (
             <li key={s.name}>
-              <span aria-hidden>ℹ️ </span>&ldquo;{s.name}&rdquo; has no table, so it was skipped. Open its tab to pick
-              a header row yourself.
+              <span aria-hidden>ℹ️ </span>&ldquo;{s.name}&rdquo; has no table, so it was skipped. Open its tab to pick a
+              header row yourself.
             </li>
           ))}
         </ul>
@@ -101,7 +104,10 @@ export function Results({ result, choices, updating, onChoicesChange, onFile, on
 
 function NoTableAnywhere({ onReset }: { onReset: () => void }) {
   return (
-    <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-6 dark:border-amber-800 dark:bg-amber-950/40">
+    <div
+      role="alert"
+      className="rounded-xl border border-amber-300 bg-amber-50 p-6 dark:border-amber-800 dark:bg-amber-950/40"
+    >
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <span aria-hidden>⚠️</span>No table found
       </h2>
@@ -147,6 +153,32 @@ function SummaryBar({ summary }: { summary: ReadOk["summary"] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Assets per type, most first; Unknown last. */
+function TypeCounts({ byType }: { byType: Record<string, number> }) {
+  const entries = Object.entries(byType).sort(
+    ([a, x], [b, y]) => Number(a === "Unknown") - Number(b === "Unknown") || y - x || a.localeCompare(b),
+  );
+  if (entries.length === 0) return null;
+  return (
+    <p className="text-sm text-foreground/70">
+      {entries.map(([type, n], i) => (
+        <span key={type}>
+          {i > 0 && " · "}
+          {type === "Unknown" ? (
+            <span className="text-amber-800">
+              <span aria-hidden>⚠ </span>No type {n}
+            </span>
+          ) : (
+            <>
+              {type} <span className="font-medium text-foreground tabular-nums">{n}</span>
+            </>
+          )}
+        </span>
+      ))}
+    </p>
   );
 }
 

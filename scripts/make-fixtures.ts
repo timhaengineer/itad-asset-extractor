@@ -158,6 +158,38 @@ save(
   ]),
 );
 
+// Several sheets: the list, a copy of it ("Sheet1 (2)") with one new row, a
+// junk sheet, and a hidden old list. The list repeats a serial and has a
+// computer with no serial.
+{
+  const header = ["Serial", "Type", "Brand", "Model", "RAM"];
+  const list: string[][] = [
+    ["5CG1234XYZ", "Laptop", "HP", "EliteBook 840 G8", "16GB"],
+    ["7HKQ2M3", "Laptop", "Dell", "Latitude 5420", "16GB"],
+    ["PF3XA9B1", "Laptop", "Lenovo", "ThinkPad T14 Gen 3", "16GB"],
+    ["4CE0471ABC", "Desktop", "HP", "ProDesk 400 G7", "8GB"],
+    ["CN0ABC1234", "Monitor", "Dell", "P2422H", ""],
+    ["7HKQ2M3", "Laptop", "Dell", "Latitude 5420", "16GB"],
+    ["", "Desktop", "Dell", "OptiPlex 7090", "16GB"],
+  ];
+  save(
+    "multi-sheet.xlsx",
+    workbook([
+      { name: "Sheet1", cells: rowsToCells([header, ...list]) },
+      {
+        name: "Sheet1 (2)",
+        cells: rowsToCells([header, ...list.slice(0, 4), ["GTR4X93", "Server", "Dell", "PowerEdge R740", "256GB"]]),
+      },
+      { name: "Notes", cells: rowsToCells([["Ask Kevin before deleting anything."], ["Updated monthly."]]) },
+      {
+        name: "Old",
+        hidden: 1,
+        cells: rowsToCells([header, ["MXL9876ABC", "Workstation", "HP", "Z2 G5", "64GB"], ["DL5420Q7", "Laptop", "Dell", "Latitude 5420", "16GB"]]),
+      },
+    ]),
+  );
+}
+
 // One combined description column, using the brief's own examples.
 save(
   "description-only.csv",

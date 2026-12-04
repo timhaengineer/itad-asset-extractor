@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { assetNeedsReview } from "@/lib/checks/checks";
+import { setSheetIgnored } from "@/lib/choices";
 import type { SheetResult, UserChoices } from "@/lib/contract";
 import type { SkippedRow } from "@/lib/detect/types";
 import { fieldValue } from "@/lib/format";
@@ -30,10 +32,13 @@ type Props = {
 /** One sheet's table, with the controls to fix how it was read (SPEC §12). */
 export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }: Props) {
   const rows = useMemo(() => assets.filter((a) => a.rowRef.sheet === sheet.name), [assets, sheet.name]);
+  const toReview = useMemo(() => rows.filter(assetNeedsReview), [rows]);
+  const [reviewOnly, setReviewOnly] = useState(false);
+  const listed = reviewOnly ? toReview : rows;
   const [page, setPage] = useState(0);
-  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const pages = Math.max(1, Math.ceil(listed.length / PAGE_SIZE));
   const current = Math.min(page, pages - 1);
-  const shown = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const shown = listed.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
   const used = sheet.columns.filter((c) => !c.ignored);
   const fields = [...MAIN, ...BONUS.filter((f) => rows.some((a) => fieldValue(a, f) !== undefined))];
   // Description columns are always shown, so what was read from them can be checked; other unused columns on request.
@@ -52,22 +57,62 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
       <p className="text-sm text-foreground/70">
         {sheet.headerRow === null ? "No header row found" : `Header on row ${sheet.headerRow}`} ·{" "}
         {plural(rows.length, "asset")}
+        {toReview.length > 0 && (
+          <span className="text-amber-800">
+            {" "}
+            · <span aria-hidden>⚠</span> {toReview.length} to review
+          </span>
+        )}
       </p>
 
-      <WarningsList warnings={warnings} title="Sheet warnings" open />
+      {sheet.copyOf && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3">
+          <p>
+            <span aria-hidden>⚠️ </span>
+            {warnings.find((w) => w.code === "SHEET_COPY")?.message ??
+              `"${sheet.name}" looks like a copy of "${sheet.copyOf}".`}
+          </p>
+          <button
+            type="button"
+            onClick={() => onChoicesChange(setSheetIgnored(choices, sheet.name, true))}
+            className="rounded-lg border border-foreground/25 bg-background px-3 py-1.5 text-sm font-medium hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          >
+            Ignore this sheet
+          </button>
+        </div>
+      )}
+      <WarningsList warnings={warnings.filter((w) => w.code !== "SHEET_COPY")} title="Sheet warnings" open />
       <ColumnsPanel columns={sheet.columns} {...choiceProps} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ColumnBadgeKey />
-        {unmapped.length > 0 && (
+        <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} />
-            Show other columns ({unmapped.length})
+            <input
+              type="checkbox"
+              checked={reviewOnly}
+              onChange={(e) => {
+                setReviewOnly(e.target.checked);
+                setPage(0);
+              }}
+            />
+            Needs review only ({toReview.length})
           </label>
-        )}
+          {unmapped.length > 0 && (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} />
+              Show other columns ({unmapped.length})
+            </label>
+          )}
+        </div>
       </div>
+      {reviewOnly && toReview.length === 0 && (
+        <p className="rounded-lg border border-green-600/40 bg-green-50 px-4 py-3 text-sm">
+          <span aria-hidden>✓ </span>Nothing to review in this sheet.
+        </p>
+      )}
       {/* Room under a short table, so a badge's tooltip isn't cut off by the scroll box. */}
-      <div className={`overflow-x-auto rounded-lg border border-foreground/15 ${rows.length < 4 ? "pb-32" : ""}`}>
+      <div className={`overflow-x-auto rounded-lg border border-foreground/15 ${listed.length < 4 ? "pb-32" : ""}`}>
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Assets in {sheet.name}</caption>
           <thead className="bg-foreground/[0.04] text-left">
@@ -146,7 +191,7 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
           </button>
           <span className="tabular-nums">
             Rows {(current * PAGE_SIZE + 1).toLocaleString()}–
-            {Math.min((current + 1) * PAGE_SIZE, rows.length).toLocaleString()} of {rows.length.toLocaleString()}
+            {Math.min((current + 1) * PAGE_SIZE, listed.length).toLocaleString()} of {listed.length.toLocaleString()}
           </span>
           <button
             type="button"

@@ -80,7 +80,7 @@ export const Summary = z.object({
   assets: Count,
   computers: Count,
   notComputers: Count,
-  /** Assets with a value below the review threshold, or one that couldn't be read. */
+  /** Assets with a value below the review threshold, one that couldn't be read, or any warning. */
   needsReview: Count,
   duplicateSerials: Count,
   skippedRows: Count,

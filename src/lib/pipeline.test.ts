@@ -250,6 +250,33 @@ describe.skipIf(!existsSync(SAMPLES))("the brief's sample files", () => {
     });
   });
 
+  it("multi-sheet.xlsx: a copied sheet is warned about and counted once (SPEC §10)", () => {
+    const r = ok(parse("multi-sheet.xlsx", bytesOf(join(FIXTURES, "multi-sheet.xlsx"))));
+    expect(tableSheet(r.sheets, "Sheet1 (2)").copyOf).toBe("Sheet1");
+    expect(tableSheet(r.sheets, "Sheet1").copyOf).toBeUndefined();
+    expect(r.warnings).toContainEqual(expect.objectContaining({ code: "SHEET_COPY", sheet: "Sheet1 (2)" }));
+    // 7 in Sheet1, 1 new in its copy, 2 in the hidden Old sheet. The copy's 4 repeats count once.
+    expect(r.assets).toHaveLength(7 + 5 + 2);
+    expect(r.summary).toEqual({
+      assets: 10,
+      computers: 9,
+      notComputers: 1,
+      // The two rows sharing a serial, and the computer with none.
+      needsReview: 3,
+      duplicateSerials: 1,
+      skippedRows: 0,
+      byType: { Laptop: 5, Desktop: 2, Monitor: 1, Server: 1, Workstation: 1 },
+    });
+    const at = (sheet: string, row: number) => r.assets.find((a) => a.rowRef.sheet === sheet && a.rowRef.row === row);
+    expect(at("Sheet1", 3)?.warnings).toEqual([
+      expect.objectContaining({ code: "DUPLICATE_SERIAL", message: "This serial is also on Sheet1, row 7." }),
+    ]);
+    expect(at("Sheet1", 8)?.warnings).toEqual([expect.objectContaining({ code: "MISSING_SERIAL" })]);
+    // Repeating its source is what a copy does: not a duplicate.
+    expect(at("Sheet1 (2)", 3)?.warnings).toEqual([]);
+    expect(r.sheets.find((s) => s.name === "Notes")?.status).toBe("no_table");
+  });
+
   it("sample_assets_2.csv: 16 assets, none skipped", () => {
     const r = ok(parse("sample_assets_2.csv", bytesOf(join(SAMPLES, "sample_assets_2.csv"))));
     expect(r.assets).toHaveLength(16);

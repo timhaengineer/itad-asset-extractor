@@ -1,9 +1,10 @@
-import type { ParseResult, PreviewRow, Progress, SheetResult, Summary, UserChoices } from "./contract";
+import type { ParseResult, PreviewRow, Progress, SheetResult, UserChoices } from "./contract";
 import { findTable } from "./detect/find-table";
 import { mapColumns } from "./detect/map-columns";
 import { buildAsset, columnContext } from "./extract/build";
 import type { FindTableResult, Table } from "./detect/types";
-import { type Asset, type Extracted, needsReview, type Warning } from "./model";
+import type { Asset, Warning } from "./model";
+import { runChecks } from "./checks/checks";
 import { classify } from "./classify/classify";
 import { readFile } from "./read/read-file";
 import type { ReadResult, Sheet } from "./read/types";
@@ -109,12 +110,25 @@ export function createParseSession(fileName: string, bytes: Uint8Array): Parse {
       };
     });
 
+    const checks = runChecks(
+      assets,
+      sheets.map((s) => s.name),
+    );
+    warnings.push(...checks.warnings);
+    const checked = sheets.map((s) => {
+      const copyOf = checks.copies[s.name];
+      return s.status === "table" && copyOf ? { ...s, copyOf } : s;
+    });
+
     return {
       ok: true,
       file: { name: fileName, sizeBytes: bytes.length },
-      sheets,
+      sheets: checked,
       assets,
-      summary: summarize(assets, sheets),
+      summary: {
+        ...checks.summary,
+        skippedRows: sheets.reduce((n, s) => n + (s.status === "table" ? s.skipped.length : 0), 0),
+      },
       warnings,
     };
   };
@@ -146,49 +160,5 @@ function reporter(step: Progress["step"], total: number, onProgress: (p: Progres
   if (total === 0) return () => {};
   return (done: number) => {
     if (done % every === 0 || done === total) onProgress({ step, done, total });
-  };
-}
-
-const EXTRACTED_FIELDS = [
-  "brand",
-  "model",
-  "type",
-  "productLine",
-  "cpu",
-  "ramGb",
-  "storage",
-  "screenInch",
-  "serial",
-  "assetTag",
-  "purchaseDate",
-  "assignedTo",
-  "location",
-  "notes",
-] as const satisfies readonly (keyof Asset)[];
-
-function assetNeedsReview(asset: Asset): boolean {
-  if (Object.keys(asset.unreadable).length > 0) return true;
-  return EXTRACTED_FIELDS.some((f) => {
-    const v: Extracted<unknown> | undefined = asset[f];
-    return v !== undefined && needsReview(v);
-  });
-}
-
-function summarize(assets: Asset[], sheets: SheetResult[]): Summary {
-  const byType: Record<string, number> = {};
-  for (const a of assets) {
-    const type = a.type?.value ?? "Unknown";
-    byType[type] = (byType[type] ?? 0) + 1;
-  }
-  const computers = assets.filter((a) => a.isComputer).length;
-  return {
-    assets: assets.length,
-    computers,
-    notComputers: assets.length - computers,
-    needsReview: assets.filter(assetNeedsReview).length,
-    // Duplicate serials and copied sheets are counted by the checks (task 12).
-    duplicateSerials: 0,
-    skippedRows: sheets.reduce((n, s) => n + (s.status === "table" ? s.skipped.length : 0), 0),
-    byType,
   };
 }

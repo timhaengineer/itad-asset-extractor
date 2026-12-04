@@ -43,7 +43,8 @@ export function AssetCell({
         : column
           ? `Column ${column.letter}${column.header ? `, “${column.header}”` : ""}, ${SOURCE_WORDS[column.source]}`
           : "From the row";
-  const unsure = v.status === "ok" && needsReview(v.value);
+  // A warning on the value (a conflict, a duplicate serial) also asks the user to check it.
+  const unsure = v.status === "ok" && (needsReview(v.value) || warnings.length > 0);
   const look =
     v.status === "unreadable"
       ? "italic text-foreground/55"

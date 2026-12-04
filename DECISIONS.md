@@ -109,6 +109,15 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | The "not a computer" tag sits next to the type, not the row number. | Found in the browser: next to row numbers of different widths, the tags didn't line up. It is about the type anyway. |
 | The app is light only, whatever the system setting. The `dark:` styles are kept, but apply only under a `.dark` class, which is never set. | Found in the browser: the dark theme was too dark to read comfortably. Keeping the styles leaves a dark mode toggle easy to add later. |
 
+## Task 12: checks and summary
+
+| Decision | Why |
+|---|---|
+| An asset needs review if it has any warning, as well as a low or unreadable value. A value with a warning is shown amber with ⚠, like a low one. Added to SPEC §10 and §12. | Found while testing task 11: rows with no type showed ⚠ but weren't counted. A duplicate serial is sure as text but still needs checking. |
+| `MISSING_SERIAL` is not raised when the serial couldn't be read. | That row already has `VALUE_UNREADABLE` on its serial; two warnings for one problem is noise. |
+| The copied-sheet warning shows as a banner with **Ignore this sheet**, not in the sheet's warnings list. | SPEC §12's layout puts it above the table with the button; one place, not two. |
+| New fixture `multi-sheet.xlsx`, as PLAN §5 planned: a list, its copy with one new row, a junk sheet and a hidden sheet. | The samples have no copied sheet (their `Sheet1 (2)` shares no serials), so "counted once" needed a file to test it. |
+
 ## Dependencies
 
 | Package | Why |

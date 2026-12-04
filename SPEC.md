@@ -88,7 +88,7 @@ type Summary = {
   assets: number;
   computers: number;
   notComputers: number;
-  needsReview: number;                                    // assets with a value below 0.7
+  needsReview: number;                                    // assets with a low or unreadable value, or a warning
   duplicateSerials: number;
   skippedRows: number;
   byType: Record<string, number>;                         // a copied sheet is counted once
@@ -565,8 +565,8 @@ Run on all assets of all sheets, after build.
 | Check | Rule | Warning |
 |---|---|---|
 | Copied sheet | A sheet with 3 or more serials, at least 60% of which are in an earlier sheet. Its name alone (`Sheet1 (2)`) is not evidence. | `SHEET_COPY` on the sheet, and `copyOf` set. The UI offers to ignore it. |
-| Duplicate serial | The same serial (compared as in §6) on two or more assets, not counting a copied sheet against its source | `DUPLICATE_SERIAL` on each: "Also on Assets, row 7" |
-| Missing serial | A computer with no serial (disposal needs one) | `MISSING_SERIAL` |
+| Duplicate serial | The same serial (compared as in §6) on two or more assets, not counting a copied sheet against its source | `DUPLICATE_SERIAL` on each: "This serial is also on Assets, row 7." |
+| Missing serial | A computer with no serial (disposal needs one), unless its serial couldn't be read (already warned) | `MISSING_SERIAL` |
 
 In the samples, `Sheet1 (2)` shares no serials with `Assets`, so it is an older list, not a copy: it is read in full and no `SHEET_COPY` is raised.
 
@@ -576,7 +576,7 @@ In the samples, `Sheet1 (2)` shares no serials with `Assets`, so it is an older 
 |---|---|
 | `assets` | All assets |
 | `computers`, `notComputers` | By `isComputer` |
-| `needsReview` | Assets with at least one value below 0.7, or anything in `unreadable` |
+| `needsReview` | Assets with at least one value below 0.7 (not set by the user), anything in `unreadable`, or any warning (such as `TYPE_UNKNOWN` or `DUPLICATE_SERIAL`) |
 | `duplicateSerials` | Serials found more than once |
 | `skippedRows` | Skipped rows in all sheets |
 | `byType` | Assets per type; no type counts as `Unknown` |
@@ -665,7 +665,7 @@ One page. The brief judges "user experience, especially when things go wrong", a
 
 - One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; then each description column, as written; other unused columns behind a **Show other columns** toggle.
 - Shown as: RAM `16 GB`; storage `2 × 1 TB SSD + 1 TB HDD`; screen `14"`; dates `3 Apr 2021`.
-- A value below 0.7: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.
+- A value below 0.7, or with a warning on it: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.
 - Hover (and keyboard focus) on a value shows: where it came from ("Column G, *HDD/SSD*, exact header match"), the raw text, the confidence, and the note. Its warnings (`Warning.field`) show there too, such as a conflict with the description.
 
 ### Columns panel (fix mapping)
