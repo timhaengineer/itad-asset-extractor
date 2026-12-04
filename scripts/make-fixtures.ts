@@ -95,7 +95,99 @@ save(
 // The same dates in the 1904 system, as saved by old Mac Excel.
 save("mac-1904.xlsx", workbook([{ name: "Dates", cells: dateCases(true) }], true));
 
+/** A sheet from rows of text, starting at A1. Empty strings leave the cell out. */
+function rowsToCells(rows: string[][]): Record<string, XLSX.CellObject> {
+  const cells: Record<string, XLSX.CellObject> = {};
+  rows.forEach((row, r) =>
+    row.forEach((v, c) => {
+      if (v !== "") cells[XLSX.utils.encode_cell({ r, c })] = text(v);
+    }),
+  );
+  return cells;
+}
+
+const MESSY_HEADER = ["Asset #", "Manufacturer", "Modle", "Seriel Numbr", "", "Proccessor", "Ram", "Storage", "Screen Size"];
+
+// Header on row 6 under a title block; misspelt and empty headers; a section
+// label, a repeated header (page break), subtotal, note and grand total rows.
+save(
+  "messy-headers.xlsx",
+  workbook([
+    {
+      name: "Inventory",
+      cells: rowsToCells([
+        ["IT Hardware Inventory - Head Office"],
+        ["Generated 01/02/2024 by AssetBot"],
+        [],
+        ["CONFIDENTIAL - internal use only"],
+        [],
+        MESSY_HEADER,
+        ["A-100", "Dell", "Latitude 7420", "4KX9P23", "Desk 4", "i7-1185G7", "16 GB", "512GB SSD", '14"'],
+        ["A-101", "Lenovo", "ThinkPad T14s", "PF2Z8K1L", "Desk 9", "Ryzen 7 PRO 5850U", "32GB", "1TB NVMe", "14"],
+        ["Second floor"],
+        ["A-102", "HP", "EliteDesk 800 G6", "MXL0123ABC", "Reception", "i5-10500", "8GB", "256GB SSD", ""],
+        [],
+        MESSY_HEADER,
+        ["A-103", "Apple", "MacBook Pro 16", "C02ZT1ABMD6M", "", "M1 Pro", "16GB", "1TB", "16.2in"],
+        ["Subtotal", "", "", "", "", "", "", "", "4"],
+        ["Note: A-104 is on order"],
+        ["Grand Total", "", "", "", "", "", "", "", "4"],
+      ]),
+    },
+  ]),
+);
+
+// Computers, then monitors under their own header in the same sheet.
+save(
+  "two-tables.xlsx",
+  workbook([
+    {
+      name: "Equipment",
+      cells: rowsToCells([
+        ["Serial", "Model", "RAM"],
+        ["5CG1234XYZ", "EliteBook 840 G8", "16GB"],
+        ["7HKQ2M3", "Latitude 5420", "16GB"],
+        ["PF3XA9B1", "ThinkPad T14 Gen 3", "8GB"],
+        [],
+        ["Monitors"],
+        ["Serial", "Monitor Model", "Size", "Location"],
+        ["CN0ABC1234", "Dell P2422H", "24in", "Sydney"],
+        ["CN0DEF5678", "Dell U2723QE", "27in", "Melbourne"],
+      ]),
+    },
+  ]),
+);
+
+// One combined description column, using the brief's own examples.
+save(
+  "description-only.csv",
+  new TextEncoder().encode(
+    [
+      "Description",
+      "HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in",
+      "Dell Lat 5420 i7 16GB",
+      "Lenovo ThinkPad T14 Gen 2 i5-1145G7 8GB 256GB",
+      "Apple MacBook Air M2 8GB 256GB",
+      "",
+    ].join("\n"),
+  ),
+);
+
 // Files that can't be read.
+save(
+  "broken/no-table.xlsx",
+  workbook([
+    {
+      name: "Read me",
+      cells: rowsToCells([
+        ["This workbook is kept by the finance team."],
+        ["Please do not edit it."],
+        [],
+        ["Questions? Ask the help desk."],
+      ]),
+    },
+  ]),
+);
 save("broken/empty.csv", new Uint8Array());
 save("broken/empty-workbook.xlsx", workbook([{ name: "Sheet1", cells: {} }]));
 save(

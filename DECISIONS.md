@@ -17,6 +17,19 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | `fixtures/excel-dates.xlsx` added to the fixture list. | Neither sample file has a real date cell, so the 1900 date system needs a file of its own, to compare with `mac-1904.xlsx`. |
 | The brief's sample files are read from `../problem/`, outside the repo. Their tests are skipped if the folder isn't there. | The brief isn't committed. |
 
+## Task 4: finding the table
+
+| Decision | Why |
+|---|---|
+| The header row is the row that looks most like column names: short text cells ("labels"), counting extra for words common in asset lists (`serial`, `model`, `ram`…). If two rows score about the same, the first wins. | A list of known words makes this explainable. A misspelt header ("Seriel Numbr") is still found from the names it gets right. |
+| A cell with a token mixing letters and digits (`16GB`, `i5`, `G8`, `5CG1234XYZ`) is not a label. | A description like `HP EliteBook 840 G8 / … / 256GB SSD` contains "SSD" and would otherwise look like a header. |
+| A row with a header word, directly above another header-like row, scores half. | Stops a title such as "IT asset list" beating the real header "Description" in a one-column file. |
+| Skipped rows, each listed with its reason: non-blank rows above the header, blank rows, totals (`Total`, `Subtotal`, `Grand total`, `Sum`, `Count` in the first filled cell of a mostly empty row), a repeated header, and notes. | Never drop a row silently. |
+| A note is one filled cell in a table of 3 or more columns, with no digit or starting like a note (`Note:`, `NB`, `*`…). A lone cell with a digit is kept. | A lone `Dell Lat 5420 i7 16GB` is an asset; a lone `Sydney office` is a section label. |
+| A row with mostly label cells and at least half the header's known words (and 2 or more) ends the table, with a `SECOND_TABLE` warning naming the rows not read. The same header repeated is skipped, not treated as a second table. | Reports repeat the header on each page; a second table has a different one. A data row with a couple of header words ("Storage room", "RAM upgrade") is not a header, as most of its cells are values. |
+| With no header row, rows that contain a token like `16GB` or a serial are read as data (at least two needed), with a `NO_HEADER_ROW` warning. Otherwise the sheet has no table. | A sheet of sentences ("Please do not edit") is not a table. |
+| Header confidence is 0.9 with 3+ known words (or half the names known), else 0.6 with a `HEADER_ROW_UNSURE` warning; 0.4 with no header. | Ranked rules of thumb, as in PLAN. |
+
 ## Dependencies
 
 | Package | Why |
