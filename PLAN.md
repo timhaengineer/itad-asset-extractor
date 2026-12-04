@@ -131,8 +131,9 @@ Tasks are ordered as a **walking skeleton**: after task 5 the app runs end to en
 | 11 | Classify by product line; spot non-computers. UI: non-computers marked | Its own tests pass | Must | 30m | [x] |
 | 12 | Checks: duplicate serials, copied sheets, summary. UI: summary, **Needs review only** filter | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 45m | [ ] |
 | 13 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [ ] |
-| 14 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
-| 15 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |
+| 14 | UI smoke tests (Playwright): the demo file, a broken file, changing a column, export. Run by `npm run e2e`, not in `npm run check` | `npm run e2e` passes | Nice | 40m | [ ] |
+| 15 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
+| 16 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |
 
 Estimates cover the whole loop for a task: tests, code, checks, my review of the diff, and the commit. Time spent planning and learning is logged separately.
 
@@ -145,7 +146,8 @@ Estimates cover the whole loop for a task: tests, code, checks, my review of the
 | Unit | Each function in `src/lib`: normalizers, describe, column mapping, header detection… | Vitest | Tasks 2–12, tests written first |
 | Pipeline | `parseFile` on whole files, checked against expected results | Vitest | From task 5; full checks in task 12 |
 | UI | Every state in the UX table, colours, hover, fix mapping, export | Manual checklist in the browser | Every task from 5 on |
-| Deploy | The Vercel build works with every test file | Manual | Task 15 |
+| UI smoke | The main paths in a real browser: demo file, broken file, change a column, export | Playwright (`npm run e2e`) | Task 14 (Nice) |
+| Deploy | The Vercel build works with every test file | Manual | Task 16 |
 
 ### Where test cases come from, in order
 
