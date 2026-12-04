@@ -135,6 +135,12 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | They run against a production build (`next build`, `next start` on port 3100), not the dev server. | It is what gets deployed, and Next.js allows one dev server per folder, so they can run while `npm run dev` is open. |
 | Selectors are what a user sees: roles, labels and text, not CSS classes. | A restyle doesn't break them, and they check the page is usable by screen readers too. |
 
+## After task 15: UI fixes from a browser review
+
+| Decision | Why |
+|---|---|
+| The header-row dropdown is no wider than the screen. | On a 390 px phone screen it was 435 px wide (its options are long row previews), so the whole page scrolled sideways. A UI smoke test checks it. |
+
 ## Dependencies
 
 | Package | Why |

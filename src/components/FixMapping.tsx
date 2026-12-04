@@ -36,11 +36,12 @@ export function HeaderRowPicker({
   const id = useId();
   const chosen = sheetChoices(choices, sheet).headerRow;
   return (
-    <label htmlFor={id} className="flex flex-wrap items-center gap-2 text-sm">
+    <label htmlFor={id} className="flex max-w-full min-w-0 flex-wrap items-center gap-2 text-sm">
       <span className="font-medium">Header row</span>
       <select
         id={id}
-        className={`${select} max-w-md`}
+        // The options are long row previews: without a cap the select is as wide as the longest.
+        className={`${select} w-full max-w-md min-w-0 sm:w-auto`}
         value={chosen ?? ""}
         onChange={(e) => onChange(setHeaderRow(choices, sheet, e.target.value ? Number(e.target.value) : undefined))}
       >
@@ -227,9 +228,7 @@ export function NoTableSheet({
         <span aria-hidden>⚠️ </span>
         {message}
       </p>
-      <p className="text-sm text-foreground/70">
-        If this sheet does hold a list, pick the row with its column names:
-      </p>
+      <p className="text-sm text-foreground/70">If this sheet does hold a list, pick the row with its column names:</p>
       <HeaderRowPicker preview={preview} foundRow={null} sheet={sheet} choices={choices} onChange={onChange} />
     </div>
   );

@@ -86,3 +86,14 @@ test("export: CSV and JSON match the table", async ({ page }) => {
   expect(json.assets).toHaveLength(12);
   expect(json.summary.needsReview).toBe(4);
 });
+
+test("on a phone, nothing is wider than the screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /try a sample file/i }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "demo.xlsx" })).toBeVisible();
+
+  // The table scrolls inside its own box; the page itself must not scroll sideways.
+  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(pageWidth).toBeLessThanOrEqual(390);
+});
