@@ -3,7 +3,7 @@
 # Project rules
 
 ## What this app does
-Upload a messy IT asset spreadsheet (.xlsx/.csv), extract one structured `Asset` per row, let the user review and fix the result, and export clean CSV/JSON. See `PLAN.md` for the brief, assumptions, design and tasks.
+Upload a messy IT asset spreadsheet (.xlsx/.csv), extract one structured `Asset` per row, let the user review and fix the result, and export clean CSV/JSON. See `PLAN.md` for the brief, assumptions, architecture and tasks, and `SPEC.md` for what each step does, with examples.
 
 ## How we work
 Follow `WORKFLOW.md`: one task from `PLAN.md` at a time. Write the tests first, implement, run `npm run check`, then review the diff before committing. Don't start work for a later task.

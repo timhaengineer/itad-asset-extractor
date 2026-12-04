@@ -1,6 +1,13 @@
 # Decisions
 
-Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md).
+Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md) and [SPEC.md](SPEC.md).
+
+## After task 4: a full spec before more code
+
+| Decision | Why |
+|---|---|
+| I stopped coding after task 4 and wrote [SPEC.md](SPEC.md) end to end: the contract, each step's rules with examples, confidence, export, UX and warning codes. Its sections on read and find table (§3–4) were written from the code of tasks 3–4 and checked against it; §5 onward were designed before any of that code. | The plan described the pipeline but not each step's rules or the screens. The brief judges "user experience, especially when things go wrong", and the rest of the work depends on those rules. |
+| Tasks were reordered as a walking skeleton: an end-to-end app (upload to table) comes next, and each later task makes one step smarter and shows it in the UI. Fixing the mapping became a Must. | So there is always a working app to demo, and the UI is never what gets cut. A live test with unseen files will hit a wrong guess, and the user must be able to fix it. |
 
 ## Task 3: reading files
 

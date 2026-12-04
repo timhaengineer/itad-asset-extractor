@@ -80,6 +80,8 @@ flowchart TD
 
 The UI calls one function: `parseFile(file, userChoices)`. When the user fixes something, the pipeline simply runs again with their choices (the dotted arrow).
 
+The contract, every step's rules with examples, the UX and the warning codes are in [SPEC.md](SPEC.md).
+
 ### Tech
 
 Next.js (App Router) + React + TypeScript (strict), Tailwind, Zod for the data model, SheetJS for reading files, and Vitest for tests. Files are parsed in the browser, so nothing is uploaded to a server. Files over 10 MB are refused with a clear message.
@@ -110,6 +112,8 @@ Why Next.js: the brief allows plain React, but Next.js is the team's stack and d
 
 Each task follows [WORKFLOW.md](WORKFLOW.md): implement, test, review, then commit.
 
+Tasks are ordered as a **walking skeleton**: after task 5 the app runs end to end (upload to table) with thin logic, and each later task makes one step smarter and shows it in the UI in the same task. So there is always a working app to demo, and the UI, which the brief judges, is never what gets cut.
+
 **Must** tasks make a complete app on their own. **Nice** tasks are done only if time allows; if I fall behind, they are cut first and listed in the README under "with more time". The estimates add up to more than the suggested 2–3 hours: I chose to go deeper on the one idea, and the README states the real time spent (see the time log).
 
 | # | Task | Done when | Priority | Est. | |
@@ -118,18 +122,17 @@ Each task follows [WORKFLOW.md](WORKFLOW.md): implement, test, review, then comm
 | 2 | Data model in Zod: Asset, extracted value, warning | Schema tests pass | Must | 20m | [x] |
 | 3 | Read .xlsx/.csv into text grids, with clear errors | Both samples read; real Excel date cells come out as exact ISO dates, including files using the 1904 date system, and the same in any timezone (tests run with Sydney and Los Angeles time); bad files give the right error code | Must | 30m | [x] |
 | 4 | Find the header row; skip blank, total and note rows | Correct header row on both samples; skipped rows have reasons; a second table in the same sheet stops reading there, with a warning | Must | 40m | [x] |
-| 5 | Map columns to fields: name, fuzzy name, content | Both samples map correctly; tests for misspelt and unnamed headers | Must | 45m | [ ] |
-| 6 | Normalizers: RAM, storage, screen, CPU, date, brand, type | The brief's examples ("16 gig", "16GB", "16384 MB" → 16 GB) pass | Must | 45m | [ ] |
-| 7 | Parse combined descriptions | The brief's examples ("HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in", "Dell Lat 5420 i7 16GB") pass | Must | 45m | [ ] |
-| 8 | Build an Asset per row; warn on column vs description conflicts | Its own tests pass | Must | 30m | [ ] |
-| 9 | Classify by product line; spot non-computers | Its own tests pass | Must | 30m | [ ] |
-| 10 | Pipeline: duplicate serials, copied sheets, warnings, summary | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 30m | [ ] |
-| 11 | UI: upload and results table, with error states | A sample uploads and the table shows; a broken, empty, too-large or table-less file shows a clear message and what to do next; a loading state shows while parsing | Must | 40m | [ ] |
-| 12 | UI: confidence colours and icons, source on hover, warnings list, summary; dates shown as `3 Apr 2021` | Checked in the browser with both samples | Must | 40m | [ ] |
-| 13 | UI: fix mapping (column dropdowns, header row choice, date order per column, ignore a sheet) | Changing a column or date order updates the table | Nice | 40m | [ ] |
-| 14 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [ ] |
-| 15 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
-| 16 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |
+| 5 | Skeleton: the `parseFile` contract (read + find table only) and the data model changes (SPEC §1); a UI for every state in SPEC §12: drop zone, **Try a sample file** (`public/demo.xlsx`), reading, error, partly read, raw table per sheet, skipped rows and warnings | Contract schema tests pass; both samples and every file in `fixtures/broken/` checked in the browser; a 10 MB file doesn't freeze the page (if it does, parse in a Web Worker) | Must | 60m | [ ] |
+| 6 | Map columns to fields: name, fuzzy name, content. UI: mapped field per column, confidence colour and icon, source on hover | Both samples map correctly; tests for misspelt and unnamed headers; checked in the browser | Must | 60m | [ ] |
+| 7 | UI: fix mapping (column dropdowns, header row choice, ignore a sheet) | Changing a column or the header row updates the table | Must | 45m | [ ] |
+| 8 | Normalizers: RAM, storage, screen, CPU, date, brand, type. UI: clean values, dates shown as `3 Apr 2021`, date order per column | The brief's examples ("16 gig", "16GB", "16384 MB" → 16 GB) pass; changing a column's date order updates the table | Must | 60m | [ ] |
+| 9 | Parse combined descriptions | The brief's examples ("HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in", "Dell Lat 5420 i7 16GB") pass | Must | 45m | [ ] |
+| 10 | Build an Asset per row; warn on column vs description conflicts. UI: value warnings in the cell | Its own tests pass; checked in the browser | Must | 40m | [ ] |
+| 11 | Classify by product line; spot non-computers. UI: non-computers marked | Its own tests pass | Must | 30m | [ ] |
+| 12 | Checks: duplicate serials, copied sheets, summary. UI: summary, **Needs review only** filter | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 45m | [ ] |
+| 13 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [ ] |
+| 14 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
+| 15 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |
 
 Estimates cover the whole loop for a task: tests, code, checks, my review of the diff, and the commit. Time spent planning and learning is logged separately.
 
@@ -139,17 +142,18 @@ Estimates cover the whole loop for a task: tests, code, checks, my review of the
 
 | Level | What | Tool | When |
 |---|---|---|---|
-| Unit | Each function in `src/lib`: normalizers, describe, column mapping, header detection… | Vitest | Tasks 2–9, tests written first |
-| Pipeline | `parseFile` on whole files, checked against expected results | Vitest | Task 10 |
-| UI | Upload, colours, hover, fix mapping, export | Manual checklist in the browser | Tasks 11–14 |
-| Deploy | The Vercel build works with every test file | Manual | Task 16 |
+| Unit | Each function in `src/lib`: normalizers, describe, column mapping, header detection… | Vitest | Tasks 2–12, tests written first |
+| Pipeline | `parseFile` on whole files, checked against expected results | Vitest | From task 5; full checks in task 12 |
+| UI | Every state in the UX table, colours, hover, fix mapping, export | Manual checklist in the browser | Every task from 5 on |
+| Deploy | The Vercel build works with every test file | Manual | Task 15 |
 
 ### Where test cases come from, in order
 
 1. **The brief's own examples**: "16 gig", "16384 MB", "Dell Lat 5420 i7 16GB", "HP EliteBook 840 G8 / i5 / 16GB / 256GB SSD / 14in". These pass first.
-2. **Every assumption in section 2** has at least one test (e.g. ambiguous dates, 1904 files, timezones).
-3. **The two sample files.**
-4. **Files I make to stand in for "files you haven't seen"**, kept in `fixtures/`. They are generated by a script (`scripts/make-fixtures.ts`), and both the script and the files are committed, so they can be rebuilt and reviewed. Each file is made in the task that first needs it.
+2. **The example tables in [SPEC.md](SPEC.md)**: each row is a test case.
+3. **Every assumption in section 2** has at least one test (e.g. ambiguous dates, 1904 files, timezones).
+4. **The two sample files.**
+5. **Files I make to stand in for "files you haven't seen"**, kept in `fixtures/`. They are generated by a script (`scripts/make-fixtures.ts`), and both the script and the files are committed, so they can be rebuilt and reviewed. Each file is made in the task that first needs it.
 
 | File | Mimics |
 |---|---|
@@ -160,8 +164,9 @@ Estimates cover the whole loop for a task: tests, code, checks, my review of the
 | `mac-1904.xlsx` | An Excel file using the 1904 date system |
 | `multi-sheet.xlsx` | Several sheets, including a hidden one, a junk one and a copy ("Sheet1 (2)") |
 | `two-tables.xlsx` | Two tables in one sheet (checks the warning) |
-| `broken/` | Empty file, wrong file type, too large, no table at all |
+| `broken/` | Empty file, empty workbook, picture renamed .xlsx, damaged file, password-protected file, no table at all. Too large is made in memory by the test, so no 10 MB file is committed. |
 | `formula-cells.csv` | Cells like `=HYPERLINK(...)`, to check the export escapes them |
+| `public/demo.xlsx` | The **Try a sample file** demo (SPEC §12); made by the same script |
 
 Detailed test cases are not listed here. They live in the `*.test.ts` files, written at the start of each task, so the list can't drift from the code.
 
