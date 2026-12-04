@@ -10,7 +10,10 @@ import { PRODUCT_LINES, type ProductLine } from "./product-lines";
 const INFERRED = 0.85;
 
 // Longest first: `Surface Laptop` before `Surface`, `Mac mini` before `Mac`.
-const BY_LENGTH = [...PRODUCT_LINES].sort((a, b) => b.line.length - a.line.length);
+// Each with its pattern made once: classify runs on every row of a large file.
+const BY_LENGTH = [...PRODUCT_LINES]
+  .sort((a, b) => b.line.length - a.line.length)
+  .map((p) => ({ ...p, re: wordPattern(p.line) }));
 
 /** The product line a model belongs to, or null. A short code needs its brand. */
 export function productLineOf(model: string, brand: string | undefined): Omit<ProductLine, "pattern" | "code"> | null {
@@ -18,7 +21,7 @@ export function productLineOf(model: string, brand: string | undefined): Omit<Pr
   const found = BY_LENGTH.find((p) => {
     if (p.code && p.brand !== brand) return false;
     if (p.pattern) return words.some((w) => p.pattern?.test(w));
-    return wordIn(p.line, model);
+    return p.re.test(model);
   });
   if (!found) return null;
   return found.type ? { line: found.line, brand: found.brand, type: found.type } : { line: found.line, brand: found.brand };
@@ -86,7 +89,7 @@ function group(type: string) {
   return ASSET_TYPES[type]?.group;
 }
 
-function wordIn(word: string, text: string): boolean {
+function wordPattern(word: string): RegExp {
   const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
-  return new RegExp(`(^|[^a-z0-9])${escaped}(?![a-z0-9])`, "i").test(text);
+  return new RegExp(`(^|[^a-z0-9])${escaped}(?![a-z0-9])`, "i");
 }

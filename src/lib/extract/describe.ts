@@ -57,10 +57,15 @@ const IS_SIZE = new RegExp(String.raw`^${NUM}\s*${UNIT}`, "i");
 
 /** Type words that are also model names (`MacBook Pro`), or a screen (`14in display`). */
 const NOT_TYPE_WORDS = new Set(["macbook", "ipad", "iphone", "display", "screen"]);
-const TYPE_WORDS: [string, string][] = Object.entries(ASSET_TYPES)
-  .flatMap(([type, info]) => [type.toLowerCase(), ...info.names].map((n): [string, string] => [n, type]))
-  .filter(([n]) => !NOT_TYPE_WORDS.has(n))
-  .sort((a, b) => b[0].length - a[0].length);
+// Longest first, each with its pattern made once: describe runs on every row of a large file.
+const TYPE_WORDS: { word: string; type: string; re: RegExp }[] = Object.entries(ASSET_TYPES)
+  .flatMap(([type, info]) => [type.toLowerCase(), ...info.names].map((word) => ({ word, type, re: wordPattern(word) })))
+  .filter(({ word }) => !NOT_TYPE_WORDS.has(word))
+  .sort((a, b) => b.word.length - a.word.length);
+const BRAND_WORDS: { word: string; re: RegExp }[] = [...BRAND_NAMES]
+  .sort((a, b) => b.length - a.length)
+  .map((word) => ({ word, re: wordPattern(word) }));
+const CPU = new RegExp(CPU_FAMILY.source, "i");
 
 /** Short forms of product lines, per brand (SPEC §7). */
 const ABBREVIATIONS: Record<string, Record<string, string>> = {
@@ -115,23 +120,21 @@ export function describe(input: string): Described {
   }
 
   // 5. Sizes left without a marker. A type word is looked at first: a lone large size on a server is unclear.
-  const onServer = TYPE_WORDS.some(([w, t]) => (t === "Server" || t === "NAS") && wordIn(w, text));
+  const onServer = TYPE_WORDS.some((t) => (t.type === "Server" || t.type === "NAS") && t.re.test(text));
   const bare = take(BARE_SIZE);
   placeBareSizes(out, bare, onServer);
 
   // 6. Brand: the longest known name, as a whole word.
-  const brandName = [...BRAND_NAMES]
-    .sort((a, b) => b.length - a.length)
-    .find((n) => wordIn(n, text));
+  const brandName = BRAND_WORDS.find((b) => b.re.test(text))?.word;
   if (brandName) {
     const raw = cutWord(brandName);
     out.brand = piece(normalizeBrand(raw), raw);
   }
 
   // 7. Type: a type word.
-  const typeWord = TYPE_WORDS.find(([w]) => wordIn(w, text));
+  const typeWord = TYPE_WORDS.find((t) => t.re.test(text));
   if (typeWord) {
-    const raw = cutWord(typeWord[0]);
+    const raw = cutWord(typeWord.word);
     out.type = piece(normalizeType(raw), raw);
   }
 
@@ -199,7 +202,7 @@ function placeBareSizes(out: Described, sizes: string[], onServer: boolean) {
 
 /** A CPU family in the text, with a count before it and its model number after it. */
 function findCpu(text: string): { start: number; end: number; text: string } | null {
-  const family = new RegExp(CPU_FAMILY.source, "i").exec(text);
+  const family = CPU.exec(text);
   if (!family) return null;
   let start = family.index;
   let end = family.index + family[0].length;
@@ -238,8 +241,9 @@ function piece<T>(result: Normalized<T>, raw: string, cap?: number, note?: strin
   return p;
 }
 
-function wordIn(word: string, text: string): boolean {
-  return new RegExp(String.raw`(^|[^a-z0-9])${escape(word).replace(/ /g, "\\s+")}(?![a-z0-9])`, "i").test(text);
+/** `word` as a whole word, any case, any spaces between its parts. */
+function wordPattern(word: string): RegExp {
+  return new RegExp(String.raw`(^|[^a-z0-9])${escape(word).replace(/ /g, "\\s+")}(?![a-z0-9])`, "i");
 }
 
 function escape(text: string): string {
