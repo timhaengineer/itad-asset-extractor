@@ -132,7 +132,7 @@ Tasks are ordered as a **walking skeleton**: after task 5 the app runs end to en
 | 12 | Checks: duplicate serials, copied sheets, summary. UI: summary, **Needs review only** filter | End-to-end tests on both samples pass; a copied sheet is warned about and counted once | Must | 45m | [x] |
 | 13 | Export CSV/JSON, keeping what was guessed: JSON has confidence, source and note per field; CSV adds `needs_review` and `review_notes` columns | Exported files open, match the table, and guessed values are still marked; cells starting with `= + - @` are escaped so Excel won't run them as formulas | Must | 30m | [x] |
 | 14 | UI smoke tests (Playwright): the demo file, a broken file, changing a column, export. Run by `npm run e2e`, not in `npm run check` | `npm run e2e` passes | Nice | 40m | [x] |
-| 15 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [ ] |
+| 15 | README, DECISIONS, AI_USAGE; production build | `npm run build` passes; a fresh clone runs by following the README | Must | 35m | [x] |
 | 16 | Deploy to Vercel (personal account) | The deployed link works with both samples; the link is in the README | Nice | 15m | [ ] |
 
 Estimates cover the whole loop for a task: tests, code, checks, my review of the diff, and the commit. Time spent planning and learning is logged separately.
@@ -182,4 +182,10 @@ Detailed test cases are not listed here. They live in the `*.test.ts` files, wri
 
 | Date | Work | Time |
 |---|---|---|
-| 2026-12-04 | Brief, workflow, plan | |
+| 2026-12-03 | Reading the brief and the samples, open questions, first plan | 1 h |
+| 2026-12-04 | Workflow and plan review; tasks 1–4 (scaffold, data model, reading files, finding the table); SPEC.md, the full design before more code | 1 h 30 |
+| 2026-12-04 | Tasks 5–14: the app end to end, each step with its tests and UI, fixes from browser testing, export, UI smoke tests | 1 h 40 |
+| 2026-12-04 | Task 15: README, AI_USAGE, checking a fresh clone | 15 min |
+| | **Total** | **about 4 h 25** |
+
+Taken from the commit times and the AI session's timestamps; the first day's hour is my own estimate. Review and browser testing are included, as they were done task by task.
