@@ -542,9 +542,11 @@ A row is kept as an asset even if no field was found: it is never dropped.
 
 Lines sold as both laptops and desktops (Dell Inspiron and Vostro, Acer Aspire) give the brand but no type.
 
+A line is found as whole words in the model, longest first (`Mac mini` before `Mac`; `MacBook Pro` is a MacBook, not a Mac Pro). Short codes (`Z2`, `DS…`, `RS…`) count only when the asset's brand is the line's brand, as they could be anything otherwise. An inferred value keeps the model's text as `raw`, with the note "From the product line Latitude." A value the user set is never questioned.
+
 ### Computer or not
 
-`isComputer` is false when the type is not a computer type (§6). An asset with no type is counted as a computer, with `TYPE_UNKNOWN`, so the user can check it.
+`isComputer` is false when the type is not a computer type (§6). An asset with no type, or a type not in the list, is counted as a computer, with `TYPE_UNKNOWN` on its type, so the user can check it. In the table its type shows ⚠ none.
 
 | Example | Type | Computer |
 |---|---|---|

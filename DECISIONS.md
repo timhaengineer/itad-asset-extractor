@@ -98,6 +98,17 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | A description's value for a field whose column couldn't be read is capped at 0.6. Added to SPEC §8. | Found in the browser: `lots` in the RAM column and `16GB 512GB` in the description gave RAM 16 GB at 0.7, unflagged, and `lots` was no longer shown in the cell. The column says something; nothing confirms the description. |
 | The demo's "old list" sheet gained a RAM column that disagrees with one description. | So **Try a sample file** shows a `VALUE_CONFLICT`. |
 
+## Task 11: classify
+
+| Decision | Why |
+|---|---|
+| Short product codes (`Z2`, `DS920+`, `RS1221+`) count only with their brand. Added to SPEC §9. | `Z2` or `RS…` alone could be any model; a wrong inferred type is worse than none. |
+| A type not in the list (kept as written) also gets `TYPE_UNKNOWN`. Added to SPEC §9. | It is counted as a computer without the app knowing; the user should check it, as with no type. |
+| Classify runs in the pipeline after `buildAsset`, not inside it. | Build's tests stay about columns and descriptions; classify is tested on its own. |
+| Product lines live in `src/lib/classify/product-lines.ts`, not `vocab/`. | Only classify uses them. |
+| The "not a computer" tag sits next to the type, not the row number. | Found in the browser: next to row numbers of different widths, the tags didn't line up. It is about the type anyway. |
+| The app is light only, whatever the system setting. The `dark:` styles are kept, but apply only under a `.dark` class, which is never set. | Found in the browser: the dark theme was too dark to read comfortably. Keeping the styles leaves a dark mode toggle easy to add later. |
+
 ## Dependencies
 
 | Package | Why |

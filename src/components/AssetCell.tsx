@@ -17,18 +17,32 @@ const SOURCE_WORDS: Record<ColumnMapping["source"], string> = {
  * One value in the table (SPEC §12): amber with ⚠ when unsure, grey italic
  * with ⛔ when unreadable. Hover or focus shows where it came from.
  */
-export function AssetCell({ asset, field, column }: { asset: Asset; field: Field; column: ColumnMapping | undefined }) {
+export function AssetCell({
+  asset,
+  field,
+  column,
+  tag,
+}: {
+  asset: Asset;
+  field: Field;
+  column: ColumnMapping | undefined;
+  /** A small label after the value, like "not a computer" next to the type. */
+  tag?: string | undefined;
+}) {
   const tipId = useId();
   const v = fieldValue(asset, field);
-  if (!v) return <td className="px-3 py-1.5" />;
-
   const warnings = asset.warnings.filter((w) => w.field === field);
+  if (!v && warnings.length === 0) return <td className="px-3 py-1.5" />;
+  if (!v) return <MissingCell tipId={tipId} messages={warnings.map((w) => w.message)} />;
+
   const from =
     v.status === "ok" && v.value.source === "text"
       ? "Read from a description"
-      : column
-        ? `Column ${column.letter}${column.header ? `, “${column.header}”` : ""}, ${SOURCE_WORDS[column.source]}`
-        : "From the row";
+      : v.status === "ok" && v.value.source === "inferred"
+        ? "Worked out from the model"
+        : column
+          ? `Column ${column.letter}${column.header ? `, “${column.header}”` : ""}, ${SOURCE_WORDS[column.source]}`
+          : "From the row";
   const unsure = v.status === "ok" && needsReview(v.value);
   const look =
     v.status === "unreadable"
@@ -38,8 +52,8 @@ export function AssetCell({ asset, field, column }: { asset: Asset; field: Field
         : "";
 
   return (
-    <td className="px-3 py-1.5">
-      <span className="group relative inline-block max-w-xs">
+    <td className="px-3 py-1.5 whitespace-nowrap">
+      <span className="group relative inline-block max-w-xs align-middle">
         <span
           tabIndex={0}
           aria-describedby={tipId}
@@ -78,6 +92,39 @@ export function AssetCell({ asset, field, column }: { asset: Asset; field: Field
             >
               <span aria-hidden>⚠ </span>
               {w.message}
+            </span>
+          ))}
+        </span>
+      </span>
+      {tag && (
+        <span className="ml-2 inline-block rounded border border-foreground/20 px-1.5 py-0.5 align-middle text-xs text-foreground/70">
+          {tag}
+        </span>
+      )}
+    </td>
+  );
+}
+
+/** An empty value with a warning, such as no type found: shown, so the user can check it. */
+function MissingCell({ tipId, messages }: { tipId: string; messages: string[] }) {
+  return (
+    <td className="px-3 py-1.5">
+      <span className="group relative inline-block">
+        <span
+          tabIndex={0}
+          aria-describedby={tipId}
+          className="rounded px-1 text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 dark:text-amber-300"
+        >
+          <span aria-hidden>⚠ </span>none
+        </span>
+        <span
+          id={tipId}
+          role="tooltip"
+          className="invisible absolute top-full left-0 z-20 mt-1 w-72 rounded-md border border-foreground/15 bg-background p-2.5 text-xs whitespace-normal text-foreground shadow-lg group-focus-within:visible group-hover:visible"
+        >
+          {messages.map((m, i) => (
+            <span key={i} className="mt-1 block first:mt-0">
+              {m}
             </span>
           ))}
         </span>

@@ -105,10 +105,19 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
           </thead>
           <tbody>
             {shown.map((a) => (
-              <tr key={a.rowRef.row} className="border-t border-foreground/10">
+              <tr
+                key={a.rowRef.row}
+                className={`border-t border-foreground/10 ${a.isComputer ? "" : "bg-foreground/[0.03] text-foreground/60"}`}
+              >
                 <td className="px-3 py-1.5 text-foreground/50 tabular-nums">{a.rowRef.row}</td>
                 {fields.map((f) => (
-                  <AssetCell key={f} asset={a} field={f} column={used.find((u) => u.field === f)} />
+                  <AssetCell
+                    key={f}
+                    asset={a}
+                    field={f}
+                    column={used.find((u) => u.field === f)}
+                    tag={f === "type" && !a.isComputer ? "not a computer" : undefined}
+                  />
                 ))}
                 {extras.map((c) => (
                   <td

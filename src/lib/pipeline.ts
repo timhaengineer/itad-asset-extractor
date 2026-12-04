@@ -4,6 +4,7 @@ import { mapColumns } from "./detect/map-columns";
 import { buildAsset, columnContext } from "./extract/build";
 import type { FindTableResult, Table } from "./detect/types";
 import { type Asset, type Extracted, needsReview, type Warning } from "./model";
+import { classify } from "./classify/classify";
 import { readFile } from "./read/read-file";
 import type { ReadResult, Sheet } from "./read/types";
 
@@ -91,7 +92,7 @@ export function createParseSession(fileName: string, bytes: Uint8Array): Parse {
       warnings.push(...columnWarnings);
 
       for (const row of table.rows) {
-        assets.push(buildAsset(row, columns, context));
+        assets.push(classify(buildAsset(row, columns, context)));
         buildProgress(++built);
       }
 

@@ -48,7 +48,8 @@ describe("parseFile", () => {
         ramGb: { value: 16, confidence: 0.95, source: "column", raw: "16GB" },
         unreadable: {},
         extras: { "Column B": "Desk 4" },
-        warnings: [],
+        // No type and no model to infer one from (task 11).
+        warnings: [expect.objectContaining({ code: "TYPE_UNKNOWN", field: "type", row: 2 })],
       },
       {
         rowRef: { sheet: "a", row: 3 },
@@ -57,7 +58,7 @@ describe("parseFile", () => {
         ramGb: { value: 8, confidence: 0.95, source: "column", raw: "8GB" },
         unreadable: {},
         extras: {},
-        warnings: [],
+        warnings: [expect.objectContaining({ code: "TYPE_UNKNOWN", field: "type", row: 3 })],
       },
     ]);
     const sheet = tableSheet(r.sheets, "a");
@@ -233,9 +234,9 @@ describe.skipIf(!existsSync(SAMPLES))("the brief's sample files", () => {
       needsReview: 0,
       duplicateSerials: 0,
       skippedRows: 5,
-      // Sheet1 (2) has no type column; 3 of its 4 types come from its descriptions.
-      // "Lenovo ThinkCentre M720q" has no type word: classify (task 11) reads it from the model.
-      byType: { Laptop: 8, Desktop: 3, Workstation: 2, Server: 4, "Mini PC": 1, Unknown: 1 },
+      // Sheet1 (2) has no type column: 3 of its 4 types come from its descriptions,
+      // and "Lenovo ThinkCentre M720q" is a Desktop by its product line.
+      byType: { Laptop: 8, Desktop: 4, Workstation: 2, Server: 4, "Mini PC": 1 },
     });
     // A row with no value columns but two descriptions.
     expect(r.assets.find((a) => a.rowRef.sheet === "Sheet1 (2)")).toMatchObject({
