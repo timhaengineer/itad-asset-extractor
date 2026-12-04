@@ -10,14 +10,7 @@ None. The app uses rules only, with no LLM, so every result can be explained and
 
 I used **Claude Code** (Anthropic's coding assistant, Claude Opus model) in VS Code, for planning, code, tests and documents.
 
-How the work was split:
-
-| Step | Me | AI |
-|---|---|---|
-| Brief and assumptions | Read the brief, decided the open questions (Australian dates, keep non-computers, no LLM in the app), chose the one idea | Listed the open questions, drafted PLAN.md for me to correct |
-| Design | Asked for a full design before more code, reviewed SPEC.md | Drafted SPEC.md: the contract, the rules with example tables, the UI states |
-| Each task | Agreed the plan for the task, read the diff, tested in the browser, decided when to commit and push | Wrote the tests first, then the code; ran `npm run check`; listed what to test in the browser |
-| Decisions | Made the calls when a rule had to change | Wrote them up in DECISIONS.md with the reason |
+AI drafted the plan, the spec, the tests and the code. For each task I agreed the plan, read every diff, tested the app in the browser, and decided when to commit and push. Several fixes came from my browser testing (listed below).
 
 The rules I set for it are in [WORKFLOW.md](WORKFLOW.md) and [CLAUDE.md](CLAUDE.md): one task at a time, tests first, never change an expected value to make a test pass, nothing committed before I review it, and every mistake logged here.
 
