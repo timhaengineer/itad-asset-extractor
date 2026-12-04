@@ -509,10 +509,12 @@ More rules:
 2. Each `description` column goes through describe. Source `text`.
 3. **Merge per field:**
    - Only one has a value: it is used.
-   - Both, and they agree (same number, same drives, or the same text ignoring case): the column's value.
-   - Both, and they disagree: the column's value, capped at 0.6, with `VALUE_CONFLICT`: "The RAM column says 16 GB; the description says 8 GB."
-4. A `failed` value goes into `unreadable` with its raw text, plus `VALUE_UNREADABLE`.
-5. Columns with no field go into `extras`. Ignored columns go nowhere.
+   - Both, and they agree: the column's value. They agree when numbers are equal, storage totals are equal (a drive type one side leaves out doesn't matter), brands are the same ignoring case, types are in the same group (§6), and a model or CPU contains the other ignoring case and spaces (`Intel Core i5` and `Intel Core i5-1145G7`).
+   - Both, and they disagree: the column's value, capped at 0.6, with `VALUE_CONFLICT` on that field: "The RAM column says 16 GB; the description says 8 GB." A value the user set is not checked.
+   - A value from a description is never surer than the description column's own match, and notes which column it came from. With two description columns, the first one's value is used.
+4. A `failed` value goes into `unreadable` with its raw text, plus `VALUE_UNREADABLE`. A description can still fill the field, capped at 0.6 as nothing confirms it ("The RAM column says "lots", which couldn't be read."); the warning stays.
+   A size describe left out (§7 step 5) gets `SIZE_UNCLEAR`, so it is not lost.
+5. Columns with no field go into `extras`, and so does a description's own text (kept for export and for checking what was read from it). Ignored columns go nowhere.
 6. Classify (§9) fills in what is still missing.
 
 A row is kept as an asset even if no field was found: it is never dropped.
@@ -659,10 +661,10 @@ One page. The brief judges "user experience, especially when things go wrong", a
 
 ### The table
 
-- One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; extras behind a **Show other columns** toggle (on by default until describe is built).
+- One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; then each description column, as written; other unused columns behind a **Show other columns** toggle.
 - Shown as: RAM `16 GB`; storage `2 × 1 TB SSD + 1 TB HDD`; screen `14"`; dates `3 Apr 2021`.
 - A value below 0.7: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.
-- Hover (and keyboard focus) on a value shows: where it came from ("Column G, *HDD/SSD*, exact header match"), the raw text, the confidence, and the note.
+- Hover (and keyboard focus) on a value shows: where it came from ("Column G, *HDD/SSD*, exact header match"), the raw text, the confidence, and the note. Its warnings (`Warning.field`) show there too, such as a conflict with the description.
 
 ### Columns panel (fix mapping)
 
@@ -689,6 +691,8 @@ Colour is never the only signal (icons and text too); text meets WCAG AA contras
 
 ## 13. Warning codes
 
+A warning has `code`, `message`, and where it is: `sheet`, `row`, `column`, and `field` for a warning on one value.
+
 | Code | Level | Raised by | When |
 |---|---|---|---|
 | `FILE_TYPE_MISMATCH` | file | read | The name says Excel and the content is CSV, or the other way |
@@ -699,8 +703,9 @@ Colour is never the only signal (icons and text too); text meets WCAG AA contras
 | `SECOND_TABLE` | sheet | find table | A second table in the sheet was not read |
 | `DATE_ORDER_CONFLICT` | sheet (with column) | normalize | A date column has both day-first and month-first dates |
 | `SHEET_COPY` | sheet | checks | Most of a sheet's serials are in an earlier sheet |
-| `VALUE_UNREADABLE` | asset | build | A value couldn't be read; its raw text is kept |
-| `VALUE_CONFLICT` | asset | build, classify | Two sources disagree on a value |
+| `VALUE_UNREADABLE` | asset (with field) | build | A value couldn't be read; its raw text is kept |
+| `VALUE_CONFLICT` | asset (with field) | build, classify | Two sources disagree on a value |
+| `SIZE_UNCLEAR` | asset | build | A size in a description could be RAM or storage, so it was left out |
 | `TYPE_UNKNOWN` | asset | classify | No known type; counted as a computer |
 | `MISSING_SERIAL` | asset | checks | A computer with no serial |
 | `DUPLICATE_SERIAL` | asset | checks | The serial is on another asset too |

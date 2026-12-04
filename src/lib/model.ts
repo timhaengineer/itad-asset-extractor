@@ -75,6 +75,8 @@ export const Warning = z.object({
   sheet: z.string().optional(),
   row: z.number().int().positive().optional(),
   column: z.string().optional(),
+  /** For a warning on one value: which field. */
+  field: Field.optional(),
 });
 export type Warning = z.infer<typeof Warning>;
 

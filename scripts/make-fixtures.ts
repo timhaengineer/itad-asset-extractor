@@ -176,7 +176,7 @@ save(
 // The "Try a sample file" demo (SPEC §12), served from public/. One file
 // showing the main cases: a title block, misspelt headers, a real date cell,
 // a monitor and a keyboard, a duplicate serial, a total row, a description
-// sheet, and a sheet with no table.
+// sheet with a column that disagrees with it, and a sheet with no table.
 {
   const header = [
     "Asset #", "Device Type", "Make", "Modle", "Seriel No", "Proccessor", "RAM", "Storage", "Screen", "Purchased",
@@ -204,11 +204,12 @@ save(
   const oldList = rowsToCells([
     ["old list - check with Kevin before deleting"],
     [],
-    ["Serial", "Equipment", "Specs"],
-    ["5CG1234XYZ", "HP EliteBook 840 G8", "i5 / 16GB / 256GB SSD / 14in"],
-    ["PC0X7Y8Z", "Lenovo ThinkCentre M720q", "i5-9500T / 16GB / 512GB SSD"],
-    ["DL5420Q7", "Dell Lat 5420 i7 16GB", ""],
-    ["MXL9876ABC", "HP Z2 G5 Tower Workstation", "Xeon W-1270 / 64GB / 1TB"],
+    ["Serial", "Equipment", "Specs", "RAM"],
+    // The RAM column and the specs disagree on the EliteBook: a VALUE_CONFLICT.
+    ["5CG1234XYZ", "HP EliteBook 840 G8", "i5 / 16GB / 256GB SSD / 14in", "8GB"],
+    ["PC0X7Y8Z", "Lenovo ThinkCentre M720q", "i5-9500T / 16GB / 512GB SSD", "16GB"],
+    ["DL5420Q7", "Dell Lat 5420 i7 16GB", "", ""],
+    ["MXL9876ABC", "HP Z2 G5 Tower Workstation", "Xeon W-1270 / 64GB / 1TB", "64 GB"],
   ]);
 
   const readMe = rowsToCells([

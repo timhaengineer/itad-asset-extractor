@@ -22,9 +22,13 @@ export function AssetCell({ asset, field, column }: { asset: Asset; field: Field
   const v = fieldValue(asset, field);
   if (!v) return <td className="px-3 py-1.5" />;
 
-  const from = column
-    ? `Column ${column.letter}${column.header ? `, “${column.header}”` : ""}, ${SOURCE_WORDS[column.source]}`
-    : "From the row";
+  const warnings = asset.warnings.filter((w) => w.field === field);
+  const from =
+    v.status === "ok" && v.value.source === "text"
+      ? "Read from a description"
+      : column
+        ? `Column ${column.letter}${column.header ? `, “${column.header}”` : ""}, ${SOURCE_WORDS[column.source]}`
+        : "From the row";
   const unsure = v.status === "ok" && needsReview(v.value);
   const look =
     v.status === "unreadable"
@@ -67,6 +71,15 @@ export function AssetCell({ asset, field, column }: { asset: Asset; field: Field
               </span>
             </>
           )}
+          {warnings.map((w, i) => (
+            <span
+              key={i}
+              className="mt-1.5 block border-t border-foreground/10 pt-1.5 text-amber-900 dark:text-amber-200"
+            >
+              <span aria-hidden>⚠ </span>
+              {w.message}
+            </span>
+          ))}
         </span>
       </span>
     </td>

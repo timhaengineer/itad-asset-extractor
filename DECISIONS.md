@@ -87,6 +87,17 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | `describe` returns values with their piece, cap and note; it is not yet wired into the table. Merging with column values (and `VALUE_CONFLICT`) is task 10. | One task, one step: describe can be tested alone on the brief's examples. |
 | SPEC §7 gained: more short forms, the CPU word rule, `MacBook`/`iPad`/`iPhone` not as type words, what a "known server" is, and a 0.6 cap on a model that is only leftover text. | Found while writing tests: `MacBook Pro` would have been typed Laptop and lost from the model; `i3-10105 8 GB` took the `8` into the CPU. |
 
+## Task 10: build and merge
+
+| Decision | Why |
+|---|---|
+| A model or CPU agrees with the description when one contains the other; types agree within a group; storage agrees on its total. Added to SPEC §8. | `i5` in a CPU column and `i5-1145G7` in the description say the same thing more or less precisely; strict equality would flag nearly every row. |
+| `Warning` gained `field`, so a value's warnings show in its cell's tooltip. | "Value warnings in the cell" needs to know which value a warning is about; a column letter isn't enough when the value came from a description. |
+| New warning `SIZE_UNCLEAR` for a size describe left out. | Leaving it out avoids a guess, but the user should still see it. |
+| A description's text stays in `extras` and its column is always shown in the table; other unused columns are hidden behind **Show other columns**, as SPEC §12 first said. This replaces the task 8 decision to show all extras. | The user checks what was read against the text it came from. |
+| A description's value for a field whose column couldn't be read is capped at 0.6. Added to SPEC §8. | Found in the browser: `lots` in the RAM column and `16GB 512GB` in the description gave RAM 16 GB at 0.7, unflagged, and `lots` was no longer shown in the cell. The column says something; nothing confirms the description. |
+| The demo's "old list" sheet gained a RAM column that disagrees with one description. | So **Try a sample file** shows a `VALUE_CONFLICT`. |
+
 ## Dependencies
 
 | Package | Why |

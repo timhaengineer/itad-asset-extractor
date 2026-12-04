@@ -233,8 +233,19 @@ describe.skipIf(!existsSync(SAMPLES))("the brief's sample files", () => {
       needsReview: 0,
       duplicateSerials: 0,
       skippedRows: 5,
-      // Sheet1 (2) has no type column; its types come from descriptions (task 9).
-      byType: { Laptop: 7, Desktop: 3, Workstation: 1, Server: 3, "Mini PC": 1, Unknown: 4 },
+      // Sheet1 (2) has no type column; 3 of its 4 types come from its descriptions.
+      // "Lenovo ThinkCentre M720q" has no type word: classify (task 11) reads it from the model.
+      byType: { Laptop: 8, Desktop: 3, Workstation: 2, Server: 4, "Mini PC": 1, Unknown: 1 },
+    });
+    // A row with no value columns but two descriptions.
+    expect(r.assets.find((a) => a.rowRef.sheet === "Sheet1 (2)")).toMatchObject({
+      brand: { value: "Dell", source: "text", confidence: 0.8 },
+      model: { value: "Latitude 7400", source: "text", confidence: 0.7 },
+      type: { value: "Laptop", source: "text" },
+      cpu: { value: "Intel Core i5-8365U", source: "text" },
+      ramGb: { value: 8, source: "text", confidence: 0.7 },
+      storage: { value: [{ count: 1, size: 256, unit: "GB" }], confidence: 0.7 },
+      warnings: [],
     });
   });
 

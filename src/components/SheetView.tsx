@@ -35,12 +35,12 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
   const current = Math.min(page, pages - 1);
   const shown = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
   const used = sheet.columns.filter((c) => !c.ignored);
-  const fields = [
-    ...MAIN,
-    ...BONUS.filter((f) => rows.some((a) => fieldValue(a, f) !== undefined)),
-  ];
-  const extras = used.filter((c) => c.field === null || c.field === "description");
-  const [showExtras, setShowExtras] = useState(true);
+  const fields = [...MAIN, ...BONUS.filter((f) => rows.some((a) => fieldValue(a, f) !== undefined))];
+  // Description columns are always shown, so what was read from them can be checked; other unused columns on request.
+  const descriptions = used.filter((c) => c.field === "description");
+  const unmapped = used.filter((c) => c.field === null);
+  const [showExtras, setShowExtras] = useState(false);
+  const extras = [...descriptions, ...(showExtras ? unmapped : [])];
   const choiceProps = { sheet: sheet.name, choices, onChange: onChoicesChange };
 
   return (
@@ -59,10 +59,10 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <ColumnBadgeKey />
-        {extras.length > 0 && (
+        {unmapped.length > 0 && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} />
-            Show other columns ({extras.length})
+            Show other columns ({unmapped.length})
           </label>
         )}
       </div>
@@ -90,18 +90,17 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
                   </th>
                 );
               })}
-              {showExtras &&
-                extras.map((c) => (
-                  <th key={c.letter} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
-                    <span className="block">
-                      <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
-                      {c.header || <span className="italic text-foreground/50">no header</span>}
-                    </span>
-                    <span className="mt-1 block">
-                      <ColumnBadge mapping={c} />
-                    </span>
-                  </th>
-                ))}
+              {extras.map((c) => (
+                <th key={c.letter} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
+                  <span className="block">
+                    <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
+                    {c.header || <span className="italic text-foreground/50">no header</span>}
+                  </span>
+                  <span className="mt-1 block">
+                    <ColumnBadge mapping={c} />
+                  </span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -111,12 +110,15 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
                 {fields.map((f) => (
                   <AssetCell key={f} asset={a} field={f} column={used.find((u) => u.field === f)} />
                 ))}
-                {showExtras &&
-                  extras.map((c) => (
-                    <td key={c.letter} className="max-w-xs truncate px-3 py-1.5 text-foreground/80" title={a.extras[c.label]}>
-                      {a.extras[c.label] ?? ""}
-                    </td>
-                  ))}
+                {extras.map((c) => (
+                  <td
+                    key={c.letter}
+                    className="max-w-xs truncate px-3 py-1.5 text-foreground/80"
+                    title={a.extras[c.label]}
+                  >
+                    {a.extras[c.label] ?? ""}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
