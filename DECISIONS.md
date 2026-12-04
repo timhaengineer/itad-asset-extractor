@@ -139,7 +139,9 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 
 | Decision | Why |
 |---|---|
-| The header-row dropdown is no wider than the screen. | On a 390 px phone screen it was 435 px wide (its options are long row previews), so the whole page scrolled sideways. A UI smoke test checks it. |
+| The results page uses up to 1600 px, not 1150. When columns are still hidden to the right, a line above the table says so and the right edge fades; the row number stays in view when scrolling sideways. | Measured in the browser: on the demo file the table was 1,800 px wide in a 1,100 px box, so asset tag, purchase date, assigned to and location (and a description column on "Old list") were hidden. On macOS the scrollbar only shows while scrolling, so nothing told the user. |
+| The header-row dropdown is no wider than the screen. | On a 390 px phone screen it was 435 px wide (its options are long row previews), so the whole page scrolled sideways. |
+| Two UI smoke tests added for these. | So they can't come back unnoticed. |
 
 ## Dependencies
 

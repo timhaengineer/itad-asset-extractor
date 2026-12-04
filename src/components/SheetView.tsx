@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { assetNeedsReview } from "@/lib/checks/checks";
 import { setSheetIgnored } from "@/lib/choices";
 import type { SheetResult, UserChoices } from "@/lib/contract";
@@ -15,6 +15,12 @@ import { WarningsList, plural } from "./ui";
 type TableSheet = Extract<SheetResult, { status: "table" }>;
 
 const PAGE_SIZE = 100;
+
+// Solid, not see-through, so the row number column can sit over other cells when scrolled.
+// A line on its right edge (a shadow, as borders don't stay on sticky cells) keeps it apart from what scrolls under it.
+const STICKY = "sticky left-0 z-10 shadow-[inset_-1px_0_0_color-mix(in_srgb,var(--foreground)_12%,transparent)]";
+const HEAD_BG = "bg-[color-mix(in_srgb,var(--foreground)_4%,var(--background))]";
+const MUTED_BG = "bg-[color-mix(in_srgb,var(--foreground)_3%,var(--background))]";
 
 /** Always shown, in this order (SPEC §12). */
 const MAIN: Field[] = ["type", "brand", "model", "serial", "cpu", "ramGb", "storage", "screenInch"];
@@ -111,13 +117,12 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
           <span aria-hidden>✓ </span>Nothing to review in this sheet.
         </p>
       )}
-      {/* Room under a short table, so a badge's tooltip isn't cut off by the scroll box. */}
-      <div className={`overflow-x-auto rounded-lg border border-foreground/15 ${listed.length < 4 ? "pb-32" : ""}`}>
+      <WideTable label={sheet.name} roomForTooltip={listed.length < 4}>
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Assets in {sheet.name}</caption>
-          <thead className="bg-foreground/[0.04] text-left">
+          <thead className={`${HEAD_BG} text-left`}>
             <tr>
-              <th scope="col" className="px-3 py-2 font-medium text-foreground/60">
+              <th scope="col" className={`${STICKY} px-3 py-2 font-medium text-foreground/60 ${HEAD_BG}`}>
                 Row
               </th>
               {fields.map((f) => {
@@ -152,9 +157,13 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
             {shown.map((a) => (
               <tr
                 key={a.rowRef.row}
-                className={`border-t border-foreground/10 ${a.isComputer ? "" : "bg-foreground/[0.03] text-foreground/60"}`}
+                className={`border-t border-foreground/10 ${a.isComputer ? "" : `${MUTED_BG} text-foreground/60`}`}
               >
-                <td className="px-3 py-1.5 text-foreground/50 tabular-nums">{a.rowRef.row}</td>
+                <td
+                  className={`${STICKY} px-3 py-1.5 text-foreground/50 tabular-nums ${a.isComputer ? "bg-background" : MUTED_BG}`}
+                >
+                  {a.rowRef.row}
+                </td>
                 {fields.map((f) => (
                   <AssetCell
                     key={f}
@@ -177,7 +186,7 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
             ))}
           </tbody>
         </table>
-      </div>
+      </WideTable>
 
       {pages > 1 && (
         <nav aria-label="Pages" className="flex items-center gap-3 text-sm">
@@ -205,6 +214,65 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
       )}
 
       <SkippedRows skipped={sheet.skipped} />
+    </div>
+  );
+}
+
+/**
+ * The table's scroll box. When columns are hidden off to the right, it says
+ * so, and fades the right edge: on macOS the scrollbar only shows while
+ * scrolling, so nothing else would tell the user.
+ */
+function WideTable({
+  label,
+  roomForTooltip,
+  children,
+}: {
+  label: string;
+  roomForTooltip: boolean;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const [moreRight, setMoreRight] = useState(false);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const update = () => setMoreRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const resize = new ResizeObserver(update);
+    resize.observe(el);
+    if (el.firstElementChild) resize.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener("scroll", update);
+      resize.disconnect();
+    };
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-1">
+      <p className={`self-end text-xs text-foreground/60 ${moreRight ? "" : "invisible"}`} aria-hidden={!moreRight}>
+        More columns to the right: scroll sideways <span aria-hidden>→</span>
+      </p>
+      <div className="relative">
+        {/* Room under a short table, so a cell's tooltip isn't cut off by the scroll box. */}
+        <div
+          ref={box}
+          data-testid="table-scroll"
+          tabIndex={0}
+          aria-label={`Assets in ${label}, scrolls sideways`}
+          className={`overflow-x-auto rounded-lg border border-foreground/15 focus-visible:outline-2 focus-visible:outline-blue-600 ${roomForTooltip ? "pb-32" : ""}`}
+        >
+          {children}
+        </div>
+        {moreRight && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-y-px right-px w-12 rounded-r-lg bg-gradient-to-l from-foreground/10 to-transparent"
+          />
+        )}
+      </div>
     </div>
   );
 }

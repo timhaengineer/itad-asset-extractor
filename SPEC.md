@@ -665,6 +665,7 @@ One page. The brief judges "user experience, especially when things go wrong", a
 
 ### The table
 
+- When the table is wider than the screen, a line above it says there are more columns to the right, the right edge fades, and the row number stays in view while scrolling sideways.
 - One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; then each description column, as written; other unused columns behind a **Show other columns** toggle.
 - Shown as: RAM `16 GB`; storage `2 × 1 TB SSD + 1 TB HDD`; screen `14"`; dates `3 Apr 2021`.
 - A value below 0.7, or with a warning on it: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.

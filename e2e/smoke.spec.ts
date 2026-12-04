@@ -87,6 +87,23 @@ test("export: CSV and JSON match the table", async ({ page }) => {
   expect(json.summary.needsReview).toBe(4);
 });
 
+test("a wide table says it has more columns, and keeps the row number in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto("/");
+  await page.getByRole("button", { name: /try a sample file/i }).click();
+
+  const table = page.getByRole("table", { name: "Assets in Assets" });
+  const scroller = page.getByTestId("table-scroll");
+  const hint = page.getByText(/more columns/i);
+  await expect(hint).toBeVisible();
+
+  // Scrolled to the end: the hint goes, the last columns are in view, and the row number stays.
+  await scroller.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(hint).toBeHidden();
+  await expect(table.getByRole("columnheader", { name: /Purchase date/ })).toBeInViewport();
+  await expect(table.getByRole("columnheader", { name: "Row" })).toBeInViewport();
+});
+
 test("on a phone, nothing is wider than the screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
