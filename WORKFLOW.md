@@ -5,7 +5,7 @@ How this project is built. Every change follows these steps, whether written by 
 ## 1. Before coding (once)
 
 1. **Understand the brief.** Read it end to end. Write down open questions and the assumptions made to answer them.
-2. **Plan the design.** Pick the architecture and record the key decisions, with reasons, in `DECISIONS.md`.
+2. **Plan the design.** Pick the architecture. The decisions made up front, with reasons, are in `PLAN.md`. Decisions made later, while building, go in `DECISIONS.md`.
 3. **Break the work into tasks.** Each task is small and has a clear "done when". The list lives in `PLAN.md`.
 
 ## 2. For each task (repeat)
