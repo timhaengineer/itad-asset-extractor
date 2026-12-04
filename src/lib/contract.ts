@@ -90,8 +90,9 @@ export const Summary = z.object({
 export type Summary = z.infer<typeof Summary>;
 
 /**
- * The steps of `parseFile`, in order. Later steps (map, normalize…) are
- * added here as they are built, and the UI lists them while a file is read.
+ * The steps of `parseFile` the UI shows while a file is read. `build` covers
+ * mapping columns, then building and classifying each row: the step that
+ * takes time on a large file. The checks after it are quick.
  */
 export const ProgressStep = z.enum(["read", "find", "build"]);
 export type ProgressStep = z.infer<typeof ProgressStep>;

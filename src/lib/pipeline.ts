@@ -17,9 +17,9 @@ import type { ReadResult, Sheet } from "./read/types";
  * `onProgress`, if given, is told how far each step has got (about 100 times
  * a step at most). It doesn't change the result.
  *
- * Today it reads the file, finds each sheet's table, maps its columns and
- * builds an asset per row from the mapped columns. Later steps read
- * descriptions, merge, classify and check.
+ * Steps: read the file, find each sheet's table, map its columns, build an
+ * asset per row (columns and descriptions, merged), classify it, then check
+ * across all sheets (copies, duplicate serials, missing serials, summary).
  */
 export function parseFile(
   fileName: string,

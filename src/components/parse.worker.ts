@@ -1,6 +1,6 @@
 /**
  * Runs the parser off the main thread, so the page stays responsive while a
- * large file is read (a 10 MB CSV takes over a second). It keeps the open
+ * large file is read (a 10 MB CSV takes a few seconds). It keeps the open
  * file's session, so a change of mapping doesn't read the file again.
  */
 import type { Progress } from "@/lib/contract";
