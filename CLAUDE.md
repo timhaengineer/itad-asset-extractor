@@ -18,6 +18,7 @@ Never silently guess. Every extracted value carries `confidence`, `source` and a
   - `normalize/`  one value → standard form (RAM, storage, screen, CPU, date, brand, type)
   - `extract/`    combined descriptions, and one Asset per row
   - `classify/`   product lines, non-computers
+  - `vocab/`      shared word lists and patterns: brands, types, CPU families, sizes
   - `pipeline.ts` `parseFile()`, which joins the steps
 - `src/components/` and `src/app/` are UI only.
 - Imports go one way: `app` → `components` → `lib`. `lib` never imports from the UI.

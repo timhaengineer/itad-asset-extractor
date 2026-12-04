@@ -1,5 +1,6 @@
-import type { ColumnMapping, ParseResult, Progress, SheetResult, Summary, UserChoices } from "./contract";
+import type { ParseResult, Progress, SheetResult, Summary, UserChoices } from "./contract";
 import { findTable } from "./detect/find-table";
+import { mapColumns } from "./detect/map-columns";
 import type { Table } from "./detect/types";
 import { type Asset, type Extracted, needsReview, type Warning } from "./model";
 import { readFile } from "./read/read-file";
@@ -12,8 +13,9 @@ import { readFile } from "./read/read-file";
  * `onProgress`, if given, is told how far each step has got (about 100 times
  * a step at most). It doesn't change the result.
  *
- * Today it reads the file and finds each sheet's table; every column is
- * kept in `extras`. Later steps map, normalize and classify.
+ * Today it reads the file, finds each sheet's table and maps its columns;
+ * every column's raw text is still kept in `extras`. Later steps normalize,
+ * build and classify.
  */
 export function parseFile(
   fileName: string,
@@ -54,16 +56,10 @@ export function parseFile(
   const sheets: SheetResult[] = found.map((f) => {
     if (f.status !== "found") return f;
     const { table } = f;
-    const labels = columnLabels(table.columns);
-    const columns: ColumnMapping[] = table.columns.map((c, i) => ({
-      letter: c.letter,
-      header: c.header,
-      label: labels[i] ?? c.letter,
-      field: null,
-      confidence: 0,
-      source: "none",
-    }));
+    const columns = mapColumns(table);
 
+    // Until values are normalized and built into fields (tasks 8–10), every
+    // column's raw text stays in extras, under its label.
     for (const row of table.rows) {
       const extras: Record<string, string> = {};
       columns.forEach((c, i) => {
@@ -113,21 +109,6 @@ function reporter(step: Progress["step"], total: number, onProgress: (p: Progres
   return (done: number) => {
     if (done % every === 0 || done === total) onProgress({ step, done, total });
   };
-}
-
-/**
- * The name each column's values go under in `Asset.extras`: the header;
- * `Column F` when it is empty; `Notes (G)` when the header was already used
- * (compared ignoring case), so no column overwrites another.
- */
-export function columnLabels(columns: { letter: string; header: string }[]): string[] {
-  const seen = new Set<string>();
-  return columns.map(({ letter, header }) => {
-    const base = header === "" ? `Column ${letter}` : header;
-    const label = seen.has(base.toLowerCase()) ? `${base} (${letter})` : base;
-    seen.add(label.toLowerCase());
-    return label;
-  });
 }
 
 const EXTRACTED_FIELDS = [

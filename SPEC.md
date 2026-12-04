@@ -246,33 +246,35 @@ The header is compared in lowercase, with punctuation as spaces and spaces colla
 | Match | Source | Confidence |
 |---|---|---|
 | The whole header is a name in the table | `header` | 0.95 |
-| One edit away from a name, two for names over 5 letters (typos, swapped letters): `Seriel Numbr`, `Modle`, `Proccessor`, `Memmory` | `fuzzy` | 0.85 |
+| One edit away from a name, two for names over 5 letters (typos, swapped letters): `Seriel Numbr`, `Modle`, `Proccessor`, `Memmory`. Only when the header and the name both have 4+ letters: `ROM` is one letter from `room`. | `fuzzy` | 0.85 |
 | The header contains a name as whole words: `Primary user`, `RAM (GB)`, `Purchase date (AU)` | `fuzzy` | 0.85 |
-| The header names two or more fields: `CPU / RAM / Disk`, `Specs` | `header`, as `description` | 0.95 |
+| The header names two or more fields, split by `/`, `,`, `&`, `+`, `\|` or "and": `CPU / RAM / Disk`, `Make/Model`; or is a description name like `Specs` | `header`, as `description` | 0.95 |
+| Two fields' names with no separator: `Storage location` | none; left to contents, with a note | 0 |
 
 A unit in the header is passed to the normalizer: `RAM (GB)`, `Disk (TB)`, `Screen (in)`.
 
 ### Step 2: contents
 
-Columns still without a field (including every column in a sheet with no header) are matched by contents. Up to 50 filled values are checked; at least 70% must fit.
+Columns still without a field (including every column in a sheet with no header) are matched by contents. Up to 50 filled values are checked (empty ones like `N/A` don't count); at least 2 are needed, and at least 70% must fit. The best share wins; a tie goes to the field higher in this table.
 
 | Field | Values fit when | Confidence |
 |---|---|---|
-| `cpu` | They name a known CPU family (§6) | 0.8 |
+| `assetTag` | Letters then digits (`IT-0001`), most sharing one prefix | 0.7 |
+| `cpu` | They name a known CPU family (§6), with no size or screen size | 0.8 |
 | `brand` | They are known brands | 0.8 |
 | `type` | They are known asset types | 0.8 |
-| `ramGb` | Sizes from 1 to 2048 GB, no drive words | 0.75 |
+| `ramGb` | One size from 0.5 to 2048 GB, no drive word, no CPU | 0.75 |
 | `storage` | Sizes with a drive word, or of 128 GB or more | 0.75 |
 | `screenInch` | Sizes in inches from 5 to 100 | 0.75 |
 | `description` | Average over 25 characters, with at least 2 spec pieces (§7) | 0.75 |
 | `serial` | 5–20 letters and digits, no spaces, mixing both, nearly all different | 0.7 |
 | `purchaseDate` | Dates | 0.6, as a date column may be any date (warranty, disposal) |
 
-If none fits, the column has no field.
+If none fits, the column has no field. If sizes fit both RAM and storage (`256GB`, `384GB`), the match is capped at 0.6: "These sizes could be RAM or storage."
 
 ### Step 3: checks and conflicts
 
-- **Contents check a header match.** If most values in a header-matched column don't fit its field (above), its confidence is at most 0.6, with a note: "Most values in this column don't look like RAM."
+- **Contents check a header match.** If fewer than half the values in a header-matched column fit its field, its confidence is at most 0.6, with a note: "Most values in this column don't look like RAM." The check is looser than step 2: a bare number counts as a size (`14` under `Display`, `16` under `RAM`). Only fields with a shape are checked (serial, date, RAM, storage, screen); free text isn't. It needs at least 2 values.
 - **Two columns for one field:** the higher confidence wins, then the leftmost. The other gets no field, with a note: "Also looks like a serial number; column D was used."
 - **Several `description` columns are fine:** they are joined in order with ` / `.
 - **User choices win** (source `user`, confidence 1.0). `"ignore"` drops the column from the asset and from `extras`.

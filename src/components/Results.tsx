@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import type { ParseResult, SheetResult } from "@/lib/contract";
 import type { SkippedRow } from "@/lib/detect/types";
 import type { Asset, Warning } from "@/lib/model";
+import { ColumnBadge, ColumnBadgeKey } from "./ColumnBadge";
 import { FilePicker } from "./UploadPanel";
 
 type ReadOk = Extract<ParseResult, { ok: true }>;
@@ -174,7 +175,9 @@ function SheetView({ sheet, assets, warnings }: { sheet: TableSheet; assets: Ass
 
       <WarningsList warnings={warnings} title="Sheet warnings" open />
 
-      <div className="overflow-x-auto rounded-lg border border-foreground/15">
+      <ColumnBadgeKey />
+      {/* Room under a short table, so a badge's tooltip isn't cut off by the scroll box. */}
+      <div className={`overflow-x-auto rounded-lg border border-foreground/15 ${rows.length < 4 ? "pb-32" : ""}`}>
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Assets in {sheet.name}</caption>
           <thead className="bg-foreground/[0.04] text-left">
@@ -183,9 +186,14 @@ function SheetView({ sheet, assets, warnings }: { sheet: TableSheet; assets: Ass
                 Row
               </th>
               {sheet.columns.map((c) => (
-                <th key={c.letter} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
-                  <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
-                  {c.header || <span className="italic text-foreground/50">no header</span>}
+                <th key={c.letter} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
+                  <span className="block">
+                    <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
+                    {c.header || <span className="italic text-foreground/50">no header</span>}
+                  </span>
+                  <span className="mt-1 block">
+                    <ColumnBadge mapping={c} />
+                  </span>
                 </th>
               ))}
             </tr>

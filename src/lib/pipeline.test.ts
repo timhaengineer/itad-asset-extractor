@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ParseResult, Progress, type SheetResult } from "./contract";
-import { columnLabels, parseFile } from "./pipeline";
+import { parseFile } from "./pipeline";
 
 const ROOT = join(__dirname, "..", "..");
 const FIXTURES = join(ROOT, "fixtures");
@@ -30,25 +30,13 @@ function tableSheet(sheets: SheetResult[], name: string) {
   return s;
 }
 
-describe("columnLabels", () => {
-  it("uses the header, 'Column X' when it is empty, and the letter when a header repeats", () => {
-    const cols = [
-      { letter: "A", header: "Serial" },
-      { letter: "B", header: "" },
-      { letter: "C", header: "Notes" },
-      { letter: "D", header: "notes" },
-    ];
-    expect(columnLabels(cols)).toEqual(["Serial", "Column B", "Notes", "notes (D)"]);
-  });
-});
-
 describe("parseFile", () => {
   it("returns the read error when the whole file can't be read", () => {
     const result = parse("broken.xlsx", bytesOf(join(FIXTURES, "broken/encrypted.xlsx")));
     expect(result).toEqual({ ok: false, error: expect.objectContaining({ code: "ENCRYPTED" }) });
   });
 
-  it("makes one asset per data row, every column kept in extras until columns are mapped", () => {
+  it("makes one asset per data row, with mapped columns; raw text stays in extras until build (task 10)", () => {
     const csv = "Serial,,RAM\n7HKQ2M3,Desk 4,16GB\nPF3XA9B1,,8GB\n";
     const r = ok(parse("a.csv", utf8(csv)));
     expect(r.file).toEqual({ name: "a.csv", sizeBytes: csv.length });
@@ -70,9 +58,9 @@ describe("parseFile", () => {
     ]);
     const sheet = tableSheet(r.sheets, "a");
     expect(sheet.columns).toEqual([
-      { letter: "A", header: "Serial", label: "Serial", field: null, confidence: 0, source: "none" },
+      { letter: "A", header: "Serial", label: "Serial", field: "serial", confidence: 0.95, source: "header" },
       { letter: "B", header: "", label: "Column B", field: null, confidence: 0, source: "none" },
-      { letter: "C", header: "RAM", label: "RAM", field: null, confidence: 0, source: "none" },
+      { letter: "C", header: "RAM", label: "RAM", field: "ramGb", confidence: 0.95, source: "header" },
     ]);
     expect(sheet.assetCount).toBe(2);
   });

@@ -49,6 +49,17 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | The table shows 100 rows a page. Added to SPEC §12. | Rendering 80,000 rows at once freezes the browser. |
 | The data model changes in SPEC §1 changed expected values in `model.test.ts` (`raw` on every value; storage as a list of drives). | Planned in SPEC §1, not to make a test pass. |
 
+## Task 6: mapping columns
+
+| Decision | Why |
+|---|---|
+| Brands, types, CPU families and size patterns live in `src/lib/vocab/`, shared by column mapping now and by the normalizers and describe later. | Content matching needs them before the normalizers exist (task 8). One list, so the two can't disagree. |
+| Until build (task 10), every column's raw text stays in `extras`, mapped or not. The table shows each column's mapping in its header. | A mapped value needs its normalizer to become a typed field (RAM as a number). The pipeline test's expected mappings changed from `none` to the real ones on purpose. |
+| A near-name match needs 4+ letters in both the header and the name. Added to SPEC §5. | A test found `ROM` matching `room` (one letter apart). |
+| A header naming two fields counts as a description only with a separator (`CPU / RAM / Disk`, `Make/Model`). Without one (`Storage location`) it gets no header match. Added to SPEC §5. | `Make/Model` holds `Dell Latitude 5420`, which describe can split; `Storage location` is a location, not storage, and guessing either would be silent. |
+| Content matching gained an asset-tag rule (letters then digits, mostly one shared prefix) and needs 2+ values; sizes fitting both RAM and storage are capped at 0.6. The header check is looser than content matching (bare numbers count) and only covers fields with a shape. Added to SPEC §5. | `IT-0001` also looks like a serial; serials don't share a prefix. A lone value proves nothing. `256GB` could be either. Bare `14` under `Display` is fine, but alone in an unnamed column it could be anything. |
+| The mapping badge shows confidence in words ("sure", "fairly sure", "not sure: check this") next to the number. | The numbers are rules of thumb; words say what to do without suggesting false precision. |
+
 ## Dependencies
 
 | Package | Why |
