@@ -36,7 +36,7 @@ describe("parseFile", () => {
     expect(result).toEqual({ ok: false, error: expect.objectContaining({ code: "ENCRYPTED" }) });
   });
 
-  it("makes one asset per data row, with mapped columns; raw text stays in extras until build (task 10)", () => {
+  it("makes one asset per data row: mapped columns into fields, the rest in extras", () => {
     const csv = "Serial,,RAM\n7HKQ2M3,Desk 4,16GB\nPF3XA9B1,,8GB\n";
     const r = ok(parse("a.csv", utf8(csv)));
     expect(r.file).toEqual({ name: "a.csv", sizeBytes: csv.length });
@@ -44,15 +44,19 @@ describe("parseFile", () => {
       {
         rowRef: { sheet: "a", row: 2 },
         isComputer: true,
+        serial: { value: "7HKQ2M3", confidence: 0.95, source: "column", raw: "7HKQ2M3" },
+        ramGb: { value: 16, confidence: 0.95, source: "column", raw: "16GB" },
         unreadable: {},
-        extras: { Serial: "7HKQ2M3", "Column B": "Desk 4", RAM: "16GB" },
+        extras: { "Column B": "Desk 4" },
         warnings: [],
       },
       {
         rowRef: { sheet: "a", row: 3 },
         isComputer: true,
+        serial: { value: "PF3XA9B1", confidence: 0.95, source: "column", raw: "PF3XA9B1" },
+        ramGb: { value: 8, confidence: 0.95, source: "column", raw: "8GB" },
         unreadable: {},
-        extras: { Serial: "PF3XA9B1", RAM: "8GB" },
+        extras: {},
         warnings: [],
       },
     ]);
@@ -163,7 +167,9 @@ describe("parseFile", () => {
 
     it("drops an ignored column, and keeps a 'none' column as an extra", () => {
       const r = ok(parse("a.csv", csv, { sheets: { a: { columns: { B: "none", C: "ignore" } } } }));
-      expect(r.assets[0]?.extras).toEqual({ Serial: "7HKQ2M3", Thing: "Desk 4" });
+      expect(r.assets[0]?.extras).toEqual({ Thing: "Desk 4" });
+      expect(r.assets[0]?.serial?.value).toBe("7HKQ2M3");
+      expect(r.assets[0]?.ramGb).toBeUndefined();
       expect(tableSheet(r.sheets, "a").columns[2]).toMatchObject({ field: null, source: "user", ignored: true });
     });
 
@@ -210,7 +216,15 @@ describe.skipIf(!existsSync(SAMPLES))("the brief's sample files", () => {
     expect(tableSheet(r.sheets, "Sheet1 (2)")).toMatchObject({ headerRow: 3, assetCount: 4 });
     expect(r.assets[0]).toMatchObject({
       rowRef: { sheet: "Assets", row: 5 },
-      extras: { "Device Type": "Laptop", Make: "Dell", "S/N": "7HKQ2M3", Memory: "16GB" },
+      type: { value: "Laptop" },
+      brand: { value: "Dell" },
+      model: { value: "Latitude 5420" },
+      serial: { value: "7HKQ2M3" },
+      cpu: { value: "Intel Core i7-1185G7" },
+      ramGb: { value: 16 },
+      storage: { value: [{ count: 1, size: 512, unit: "GB", type: "SSD" }] },
+      screenInch: { value: 14 },
+      extras: {},
     });
     expect(r.summary).toEqual({
       assets: 19,
@@ -219,19 +233,23 @@ describe.skipIf(!existsSync(SAMPLES))("the brief's sample files", () => {
       needsReview: 0,
       duplicateSerials: 0,
       skippedRows: 5,
-      byType: { Unknown: 19 },
+      // Sheet1 (2) has no type column; its types come from descriptions (task 9).
+      byType: { Laptop: 7, Desktop: 3, Workstation: 1, Server: 3, "Mini PC": 1, Unknown: 4 },
     });
   });
 
   it("sample_assets_2.csv: 16 assets, none skipped", () => {
     const r = ok(parse("sample_assets_2.csv", bytesOf(join(SAMPLES, "sample_assets_2.csv"))));
     expect(r.assets).toHaveLength(16);
-    expect(r.assets[10]?.extras).toEqual({
-      "Asset Tag": "IT-0011",
-      "Item Description": "Logitech MX Keys keyboard",
-      "Cost Centre": "SALES",
-      Purchased: "2023-04-04",
+    expect(r.assets[10]).toMatchObject({
+      assetTag: { value: "IT-0011" },
+      purchaseDate: { value: "2023-04-04", confidence: 0.95 },
+      extras: { "Item Description": "Logitech MX Keys keyboard", "Cost Centre": "SALES" },
     });
+    expect(r.assets[10]?.serial).toBeUndefined();
     expect(r.summary.skippedRows).toBe(0);
+    // 12/03/2021 and 05/11/2021 could be either order, and no date in the column settles it.
+    expect(r.assets[0]?.purchaseDate).toMatchObject({ value: "2021-03-12", confidence: 0.6, note: "Could also be 3 Dec 2021." });
+    expect(r.summary.needsReview).toBe(2);
   });
 });

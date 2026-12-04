@@ -71,6 +71,15 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | While a change is parsed, the results stay on screen, dimmed, with "Updating…", instead of the reading screen. | A change takes a fraction of a second; swapping the whole screen would flash and lose the user's place. |
 | Changes to the choices live in `src/lib/choices.ts`, as functions that return new choices and drop empty entries. | Easy to test, and "no choices" is always `{}`. |
 
+## Task 8: normalizers
+
+| Decision | Why |
+|---|---|
+| Mapped columns now go through their normalizer into typed fields; unmapped columns stay in `extras`. Description columns also stay in `extras` until describe and merge (tasks 9–10). | Build (SPEC §8) needs describe to fill fields from a description; until then its text is still shown, not lost. The pipeline test's expected fields changed on purpose. |
+| The table's extra columns are shown by default, with a **Show other columns** toggle (SPEC §12 hid them). | Until describe is built, a description column only appears there. |
+| A date read in the order the user chose has source `user`, so it isn't flagged. | The user settled it; flagging it again would ask the same question twice. |
+| Table formatting lives in `src/lib/format.ts` (`fieldValue`). | Pure and testable; export (task 13) can use it too. |
+
 ## Dependencies
 
 | Package | Why |

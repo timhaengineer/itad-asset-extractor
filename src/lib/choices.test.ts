@@ -4,6 +4,7 @@ import {
   resetSheet,
   setColumnChoice,
   setHeaderRow,
+  setDateOrder,
   setSheetIgnored,
 } from "./choices";
 import { UserChoices } from "./contract";
@@ -30,6 +31,12 @@ describe("choices", () => {
     c = setSheetIgnored(c, "B", true);
     expect(c).toEqual({ sheets: { A: { headerRow: 4, columns: { B: "none" } }, B: { ignore: true } } });
     expect(setSheetIgnored(c, "B", false)).toEqual({ sheets: { A: { headerRow: 4, columns: { B: "none" } } } });
+  });
+
+  it("sets and clears a date column's order", () => {
+    const c = setDateOrder({}, "S", "E", "mdy");
+    expect(c).toEqual({ sheets: { S: { dateOrder: { E: "mdy" } } } });
+    expect(setDateOrder(c, "S", "E", undefined)).toEqual({});
   });
 
   it("resets one sheet", () => {

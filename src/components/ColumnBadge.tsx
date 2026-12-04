@@ -42,7 +42,7 @@ function sureness(confidence: number): string {
  * as a colour (✓ fine, ⚠ check this, — not used), and a tooltip saying why.
  * The tooltip opens on hover and on keyboard focus.
  */
-export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
+export function ColumnBadge({ mapping, label }: { mapping: ColumnMapping; label?: string }) {
   const tipId = useId();
   const { field, confidence, source, note } = mapping;
   const unsure = field !== null && confidence < REVIEW;
@@ -55,7 +55,7 @@ export function ColumnBadge({ mapping }: { mapping: ColumnMapping }) {
         ? "border-amber-400 bg-amber-50 text-amber-950 dark:bg-amber-950/50 dark:text-amber-100"
         : "border-green-600/40 bg-green-50 text-green-900 dark:bg-green-950/40 dark:text-green-100";
   const icon = field === null ? "—" : unsure ? "⚠" : "✓";
-  const text = ignored ? "ignored" : field === null ? "not used" : FIELD_NAMES[field];
+  const text = label ?? (ignored ? "ignored" : field === null ? "not used" : FIELD_NAMES[field]);
 
   return (
     <span className="group relative inline-block">

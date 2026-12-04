@@ -652,7 +652,7 @@ One page. The brief judges "user experience, especially when things go wrong", a
 
 ### The table
 
-- One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; extras behind a **Show other columns** toggle.
+- One row per asset, for the selected sheet, 100 rows a page (a 10 MB file can have 80,000 rows). Columns: row, type, brand, model, serial, CPU, RAM, storage, screen; then asset tag, purchase date, assigned to, location and notes if any asset has them; extras behind a **Show other columns** toggle (on by default until describe is built).
 - Shown as: RAM `16 GB`; storage `2 × 1 TB SSD + 1 TB HDD`; screen `14"`; dates `3 Apr 2021`.
 - A value below 0.7: amber, with a ⚠ icon. An unreadable value: its raw text in grey italics, with a ⛔ icon. A non-computer row: muted, with a "not a computer" tag.
 - Hover (and keyboard focus) on a value shows: where it came from ("Column G, *HDD/SSD*, exact header match"), the raw text, the confidence, and the note.

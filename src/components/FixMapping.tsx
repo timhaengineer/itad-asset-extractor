@@ -1,12 +1,22 @@
 "use client";
 
 import { useId } from "react";
-import { hasSheetChoices, resetSheet, setColumnChoice, setHeaderRow, setSheetIgnored, sheetChoices } from "@/lib/choices";
+import {
+  hasSheetChoices,
+  resetSheet,
+  setColumnChoice,
+  setDateOrder,
+  setHeaderRow,
+  setSheetIgnored,
+  sheetChoices,
+} from "@/lib/choices";
 import type { ColumnChoice, ColumnMapping, PreviewRow, UserChoices } from "@/lib/contract";
 import type { Field } from "@/lib/model";
 import { ColumnBadge, FIELD_NAMES } from "./ColumnBadge";
 
 type ChoiceProps = { sheet: string; choices: UserChoices; onChange: (choices: UserChoices) => void };
+
+type DateOrderChoice = "dmy" | "mdy";
 
 const FIELDS = Object.keys(FIELD_NAMES).filter((k): k is Field => k in FIELD_NAMES);
 
@@ -67,6 +77,7 @@ export function SheetActions({ sheet, choices, onChange }: ChoiceProps) {
  */
 export function ColumnsPanel({ columns, sheet, choices, onChange }: ChoiceProps & { columns: ColumnMapping[] }) {
   const set = sheetChoices(choices, sheet).columns ?? {};
+  const dateOrders = sheetChoices(choices, sheet).dateOrder ?? {};
   const toCheck = columns.filter((c) => c.field !== null && c.confidence < 0.7).length;
   const unused = columns.filter((c) => c.field === null).length;
 
@@ -107,6 +118,8 @@ export function ColumnsPanel({ columns, sheet, choices, onChange }: ChoiceProps 
                 column={c}
                 choice={set[c.letter]}
                 onChoose={(choice) => onChange(setColumnChoice(choices, sheet, c.letter, choice))}
+                dateOrder={dateOrders[c.letter]}
+                onDateOrder={(order) => onChange(setDateOrder(choices, sheet, c.letter, order))}
               />
             ))}
           </tbody>
@@ -120,12 +133,17 @@ function ColumnRow({
   column,
   choice,
   onChoose,
+  dateOrder,
+  onDateOrder,
 }: {
   column: ColumnMapping;
   choice: ColumnChoice | undefined;
   onChoose: (choice: ColumnChoice | undefined) => void;
+  dateOrder: DateOrderChoice | undefined;
+  onDateOrder: (order: DateOrderChoice | undefined) => void;
 }) {
   const id = useId();
+  const dateId = useId();
   const value: ColumnChoice = column.ignored ? "ignore" : (column.field ?? "none");
   return (
     <tr className="border-t border-foreground/10 align-top">
@@ -170,6 +188,26 @@ function ColumnRow({
       </td>
       <td className="py-1.5">
         <ColumnBadge mapping={column} />
+        {column.field === "purchaseDate" && !column.ignored && (
+          <span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
+            <label htmlFor={dateId} className="text-xs text-foreground/70">
+              Date order
+            </label>
+            <select
+              id={dateId}
+              className={select}
+              value={dateOrder ?? ""}
+              onChange={(e) => {
+                const next = e.target.value;
+                onDateOrder(next === "dmy" || next === "mdy" ? next : undefined);
+              }}
+            >
+              <option value="">Auto (from the dates)</option>
+              <option value="dmy">Day first: 12/03 is 12 Mar</option>
+              <option value="mdy">Month first: 12/03 is 3 Dec</option>
+            </select>
+          </span>
+        )}
       </td>
     </tr>
   );

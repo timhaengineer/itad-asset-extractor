@@ -1,6 +1,7 @@
 import type { ParseResult, PreviewRow, Progress, SheetResult, Summary, UserChoices } from "./contract";
 import { findTable } from "./detect/find-table";
 import { mapColumns } from "./detect/map-columns";
+import { buildAsset, columnContext } from "./extract/build";
 import type { FindTableResult, Table } from "./detect/types";
 import { type Asset, type Extracted, needsReview, type Warning } from "./model";
 import { readFile } from "./read/read-file";
@@ -14,9 +15,9 @@ import type { ReadResult, Sheet } from "./read/types";
  * `onProgress`, if given, is told how far each step has got (about 100 times
  * a step at most). It doesn't change the result.
  *
- * Today it reads the file, finds each sheet's table and maps its columns;
- * every column's raw text is still kept in `extras`. Later steps normalize,
- * build and classify.
+ * Today it reads the file, finds each sheet's table, maps its columns and
+ * builds an asset per row from the mapped columns. Later steps read
+ * descriptions, merge, classify and check.
  */
 export function parseFile(
   fileName: string,
@@ -79,23 +80,18 @@ export function createParseSession(fileName: string, bytes: Uint8Array): Parse {
     const sheets: SheetResult[] = found.map((f) => {
       if (f.status !== "found") return f;
       const { table } = f;
-      const columns = mapColumns(table, choices.sheets?.[table.sheet]?.columns);
+      const sheetChoices = choices.sheets?.[table.sheet];
+      const columns = mapColumns(table, sheetChoices?.columns);
+      const { context, warnings: columnWarnings } = columnContext(
+        table.sheet,
+        columns,
+        table.rows.map((r) => r.cells),
+        sheetChoices?.dateOrder,
+      );
+      warnings.push(...columnWarnings);
 
-      // Until values are normalized and built into fields (tasks 8–10), every
-      // column's raw text stays in extras, under its label. Ignored columns don't.
       for (const row of table.rows) {
-        const extras: Record<string, string> = {};
-        columns.forEach((c, i) => {
-          const value = row.cells[i] ?? "";
-          if (value !== "" && !c.ignored) extras[c.label] = value;
-        });
-        assets.push({
-          rowRef: { sheet: table.sheet, row: row.row },
-          isComputer: true,
-          unreadable: {},
-          extras,
-          warnings: [],
-        });
+        assets.push(buildAsset(row, columns, context));
         buildProgress(++built);
       }
 

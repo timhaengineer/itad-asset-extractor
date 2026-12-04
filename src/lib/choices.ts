@@ -44,6 +44,20 @@ export function setColumnChoice(
   return withSheet(choices, sheet, { ...current, columns });
 }
 
+/** Set a date column's day/month order, or `undefined` to let the app work it out. */
+export function setDateOrder(
+  choices: UserChoices,
+  sheet: string,
+  letter: string,
+  order: "dmy" | "mdy" | undefined,
+): UserChoices {
+  const current = sheetChoices(choices, sheet);
+  const dateOrder = { ...current.dateOrder };
+  if (order === undefined) delete dateOrder[letter];
+  else dateOrder[letter] = order;
+  return withSheet(choices, sheet, { ...current, dateOrder });
+}
+
 /** Forget every choice for a sheet. */
 export function resetSheet(choices: UserChoices, sheet: string): UserChoices {
   return withSheet(choices, sheet, {});

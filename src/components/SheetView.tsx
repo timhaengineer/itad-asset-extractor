@@ -3,14 +3,21 @@
 import { useMemo, useState } from "react";
 import type { SheetResult, UserChoices } from "@/lib/contract";
 import type { SkippedRow } from "@/lib/detect/types";
-import type { Asset, Warning } from "@/lib/model";
-import { ColumnBadge, ColumnBadgeKey } from "./ColumnBadge";
+import { fieldValue } from "@/lib/format";
+import type { Asset, Field, Warning } from "@/lib/model";
+import { AssetCell } from "./AssetCell";
+import { ColumnBadge, ColumnBadgeKey, FIELD_NAMES } from "./ColumnBadge";
 import { ColumnsPanel, HeaderRowPicker, SheetActions } from "./FixMapping";
 import { WarningsList, plural } from "./ui";
 
 type TableSheet = Extract<SheetResult, { status: "table" }>;
 
 const PAGE_SIZE = 100;
+
+/** Always shown, in this order (SPEC §12). */
+const MAIN: Field[] = ["type", "brand", "model", "serial", "cpu", "ramGb", "storage", "screenInch"];
+/** Shown when any row in the sheet has them. */
+const BONUS: Field[] = ["assetTag", "purchaseDate", "assignedTo", "location", "notes"];
 
 type Props = {
   sheet: TableSheet;
@@ -27,7 +34,13 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = Math.min(page, pages - 1);
   const shown = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const columns = sheet.columns.filter((c) => !c.ignored);
+  const used = sheet.columns.filter((c) => !c.ignored);
+  const fields = [
+    ...MAIN,
+    ...BONUS.filter((f) => rows.some((a) => fieldValue(a, f) !== undefined)),
+  ];
+  const extras = used.filter((c) => c.field === null || c.field === "description");
+  const [showExtras, setShowExtras] = useState(true);
   const choiceProps = { sheet: sheet.name, choices, onChange: onChoicesChange };
 
   return (
@@ -44,7 +57,15 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
       <WarningsList warnings={warnings} title="Sheet warnings" open />
       <ColumnsPanel columns={sheet.columns} {...choiceProps} />
 
-      <ColumnBadgeKey />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ColumnBadgeKey />
+        {extras.length > 0 && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={showExtras} onChange={(e) => setShowExtras(e.target.checked)} />
+            Show other columns ({extras.length})
+          </label>
+        )}
+      </div>
       {/* Room under a short table, so a badge's tooltip isn't cut off by the scroll box. */}
       <div className={`overflow-x-auto rounded-lg border border-foreground/15 ${rows.length < 4 ? "pb-32" : ""}`}>
         <table className="w-full border-collapse text-sm">
@@ -54,28 +75,48 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
               <th scope="col" className="px-3 py-2 font-medium text-foreground/60">
                 Row
               </th>
-              {columns.map((c) => (
-                <th key={c.letter} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
-                  <span className="block">
-                    <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
-                    {c.header || <span className="italic text-foreground/50">no header</span>}
-                  </span>
-                  <span className="mt-1 block">
-                    <ColumnBadge mapping={c} />
-                  </span>
-                </th>
-              ))}
+              {fields.map((f) => {
+                const c = used.find((u) => u.field === f);
+                return (
+                  <th key={f} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
+                    <span className="block">{FIELD_NAMES[f]}</span>
+                    <span className="mt-1 block">
+                      {c ? (
+                        <ColumnBadge mapping={c} label={`${c.letter} · ${c.header || "no header"}`} />
+                      ) : (
+                        <span className="text-xs font-normal text-foreground/50">no column</span>
+                      )}
+                    </span>
+                  </th>
+                );
+              })}
+              {showExtras &&
+                extras.map((c) => (
+                  <th key={c.letter} scope="col" className="px-3 py-2 align-top font-medium whitespace-nowrap">
+                    <span className="block">
+                      <span className="mr-1.5 text-xs text-foreground/50">{c.letter}</span>
+                      {c.header || <span className="italic text-foreground/50">no header</span>}
+                    </span>
+                    <span className="mt-1 block">
+                      <ColumnBadge mapping={c} />
+                    </span>
+                  </th>
+                ))}
             </tr>
           </thead>
           <tbody>
             {shown.map((a) => (
               <tr key={a.rowRef.row} className="border-t border-foreground/10">
                 <td className="px-3 py-1.5 text-foreground/50 tabular-nums">{a.rowRef.row}</td>
-                {columns.map((c) => (
-                  <td key={c.letter} className="max-w-xs truncate px-3 py-1.5" title={a.extras[c.label]}>
-                    {a.extras[c.label] ?? ""}
-                  </td>
+                {fields.map((f) => (
+                  <AssetCell key={f} asset={a} field={f} column={used.find((u) => u.field === f)} />
                 ))}
+                {showExtras &&
+                  extras.map((c) => (
+                    <td key={c.letter} className="max-w-xs truncate px-3 py-1.5 text-foreground/80" title={a.extras[c.label]}>
+                      {a.extras[c.label] ?? ""}
+                    </td>
+                  ))}
               </tr>
             ))}
           </tbody>
