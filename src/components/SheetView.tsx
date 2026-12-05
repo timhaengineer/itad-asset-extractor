@@ -174,11 +174,8 @@ export function SheetView({ sheet, assets, warnings, choices, onChoicesChange }:
                   />
                 ))}
                 {extras.map((c) => (
-                  <td
-                    key={c.letter}
-                    className="max-w-xs truncate px-3 py-1.5 text-foreground/80"
-                    title={a.extras[c.label]}
-                  >
+                  // Shown in full, wrapped, so the user can check extracted values against it.
+                  <td key={c.letter} className="max-w-md min-w-64 px-3 py-1.5 text-foreground/80">
                     {a.extras[c.label] ?? ""}
                   </td>
                 ))}
