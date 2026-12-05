@@ -11,6 +11,7 @@ import {
   sheetChoices,
 } from "@/lib/choices";
 import type { ColumnChoice, ColumnMapping, PreviewRow, UserChoices } from "@/lib/contract";
+import { howMatched } from "@/lib/format";
 import type { Field } from "@/lib/model";
 import { ColumnBadge, FIELD_NAMES } from "./ColumnBadge";
 
@@ -188,7 +189,7 @@ function ColumnRow({
         )}
       </td>
       <td className="py-1.5">
-        <ColumnBadge mapping={column} />
+        <ColumnBadge mapping={column} label={howMatched(column)} />
         {column.field === "purchaseDate" && !column.ignored && (
           <span className="mt-1.5 flex items-center gap-2 whitespace-nowrap">
             <label htmlFor={dateId} className="text-xs text-foreground/70">

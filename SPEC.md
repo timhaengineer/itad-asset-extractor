@@ -677,11 +677,13 @@ Folded by default, opened from **Columns**. One line per column:
 
 ```
 Col  Header        Sample values                  Field              Match
-A    Device Type   Laptop · laptop · Notebook     [Type ▾]           header 0.95
-D    S/N           7HKQ2M3 · PF3XA9B1 · …         [Serial ▾]         header 0.95
-K    (no header)   Desk 4 · Desk 9 · Reception    [— not used — ▾]   kept as extra
-E    Purchased     12/03/2021 · 2021-08-19 · …    [Purchase date ▾]  header 0.95  Date order: (•) Day first ( ) Month first
+A    Device Type   Laptop · laptop · Notebook     [Type ▾]           ✓ exact name
+D    Seriel No     7HKQ2M3 · PF3XA9B1 · …         [Serial ▾]         ✓ near name
+K    (no header)   Desk 4 · Desk 9 · Reception    [— not used — ▾]   — not used
+E    Purchased     12/03/2021 · 2021-08-19 · …    [Purchase date ▾]  ✓ exact name  Date order: (•) Day first ( ) Month first
 ```
+
+- The **Match** badge says how the column was matched: `exact name`, `near name`, `by contents`, `set by you`, `not used` or `ignored`. Its colour and icon say how sure: ✓ fine, ⚠ check this, — not used. Hover shows the confidence and any note. (The field is in the dropdown beside it, so the badge doesn't repeat it.)
 
 - The field dropdown lists every field, `Not used: keep as an extra column` and `Ignore: leave it out`. A column the user set has an **Undo** link, back to the app's own match. An ignored column leaves the table.
 - **Header row** is a dropdown of the first 20 filled rows, each shown with its first cells, plus "Found by the app: row 4".

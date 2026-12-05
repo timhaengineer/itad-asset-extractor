@@ -2,6 +2,7 @@
  * How a field's value reads in the table (SPEC §12): RAM `16 GB`, storage
  * `2 × 1 TB SSD + 1 TB HDD`, screen `14"`, dates `3 Apr 2021`.
  */
+import type { ColumnMapping } from "./contract";
 import type { Asset, Extracted, Field } from "./model";
 import { formatDate } from "./normalize/date";
 import { formatStorage } from "./normalize/storage";
@@ -51,4 +52,19 @@ function read(a: Asset, field: Field): { text: string; value: Extracted<unknown>
     case "description":
       return undefined;
   }
+}
+
+const HOW: Record<ColumnMapping["source"], string> = {
+  header: "exact name",
+  fuzzy: "near name",
+  content: "by contents",
+  user: "set by you",
+  none: "not used",
+};
+
+/** How a column was matched, in a few words, for the Columns panel. */
+export function howMatched(mapping: ColumnMapping): string {
+  if (mapping.ignored) return "ignored";
+  if (mapping.field === null) return "not used";
+  return HOW[mapping.source];
 }

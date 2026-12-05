@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fieldValue } from "./format";
+import type { ColumnMapping } from "./contract";
+import { fieldValue, howMatched } from "./format";
 import type { Asset } from "./model";
 
 const base: Asset = { rowRef: { sheet: "S", row: 2 }, isComputer: true, unreadable: {}, extras: {}, warnings: [] };
@@ -29,5 +30,30 @@ describe("fieldValue, for the table", () => {
     const a: Asset = { ...base, unreadable: { ramGb: "lots" } };
     expect(fieldValue(a, "ramGb")).toEqual({ status: "unreadable", text: "lots" });
     expect(fieldValue(a, "cpu")).toBeUndefined();
+  });
+});
+
+describe("howMatched, for the Columns panel", () => {
+  const m = (source: ColumnMapping["source"], field: ColumnMapping["field"] = "ramGb", ignored = false): ColumnMapping => ({
+    letter: "A",
+    header: "RAM",
+    label: "RAM",
+    field,
+    confidence: 0.9,
+    source,
+    samples: [],
+    ...(ignored ? { ignored: true } : {}),
+  });
+
+  it.each([
+    [m("header"), "exact name"],
+    [m("fuzzy"), "near name"],
+    [m("content"), "by contents"],
+    [m("user"), "set by you"],
+    [m("none", null), "not used"],
+    [m("user", null), "not used"],
+    [m("user", null, true), "ignored"],
+  ])("says how a column was matched: %#", (mapping, text) => {
+    expect(howMatched(mapping)).toBe(text);
   });
 });
