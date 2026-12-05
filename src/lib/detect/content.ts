@@ -39,8 +39,9 @@ function isCpu(v: string): boolean {
   return CPU_FAMILY.test(v) && findSizes(v).length === 0 && inches(v) === null && v.length <= 60;
 }
 
+/** A value that starts with a CPU family (`i5-1145G7`) is a CPU, though it has the shape of a serial. */
 function isSerial(v: string): boolean {
-  return SERIAL.test(v) && /\d/.test(v) && /[a-z]/i.test(v);
+  return SERIAL.test(v) && /\d/.test(v) && /[a-z]/i.test(v) && CPU_FAMILY.exec(v)?.index !== 0;
 }
 
 function isDescription(v: string): boolean {

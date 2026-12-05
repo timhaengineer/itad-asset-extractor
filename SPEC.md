@@ -275,7 +275,7 @@ Columns still without a field (including every column in a sheet with no header)
 | `storage` | Sizes with a drive word, or of 128 GB or more | 0.75 |
 | `screenInch` | Sizes in inches from 5 to 100 | 0.75 |
 | `description` | Average over 25 characters, with at least 2 spec pieces (§7) | 0.75 |
-| `serial` | 5–20 letters and digits, no spaces, mixing both, nearly all different | 0.7 |
+| `serial` | 5–20 letters and digits, no spaces, mixing both, nearly all different, not starting with a CPU family (`i5-1145G7` is a CPU) | 0.7 |
 | `purchaseDate` | Dates | 0.6, as a date column may be any date (warranty, disposal) |
 
 If none fits, the column has no field. If sizes fit both RAM and storage (`256GB`, `384GB`), the match is capped at 0.6: "These sizes could be RAM or storage."

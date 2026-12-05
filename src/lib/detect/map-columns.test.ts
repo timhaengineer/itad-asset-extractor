@@ -140,6 +140,19 @@ describe("step 2: contents", () => {
     expect(byContent([...values])).toMatchObject({ field, source: "content", confidence, note: expect.any(String) });
   });
 
+  it("takes bare CPU model numbers as a CPU, not a serial", () => {
+    expect(byContent(["i5-1145G7", "i7-1265U", "i5-10500", "i7-10700"])).toMatchObject({ field: "cpu", confidence: 0.8 });
+  });
+
+  it("maps a CPU column next to a serial column when there is no header row", () => {
+    const t = table(null, [
+      ["Dell", "7HKQ2M3", "i5-1145G7", "16GB"],
+      ["Lenovo", "PF3XA9B1", "i7-1265U", "16GB"],
+      ["HP", "4CE0471ABC", "i5-10500", "8GB"],
+    ]);
+    expect(fields(map(t))).toEqual(["brand", "serial", "cpu", "ramGb"]);
+  });
+
   it("needs 70% of values to fit, ignoring empty ones", () => {
     expect(byContent(["16GB", "8GB", "32GB", "N/A", "", "-", "Sydney"])).toMatchObject({ field: "ramGb" });
     expect(byContent(["16GB", "Sydney", "Melbourne"])).toMatchObject({ field: null });
