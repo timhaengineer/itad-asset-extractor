@@ -29,7 +29,7 @@ On the first screen, **Try a sample file** loads a demo workbook with a title bl
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Typecheck, lint and 542 unit tests. Passes before every commit. |
+| `npm run check` | Typecheck, lint and 546 unit tests. Passes before every commit. |
 | `npm run e2e` | 6 UI smoke tests in Chromium, against a production build. First time: `npx playwright install chromium`. |
 | `npm run build` | Production build |
 | `npm run fixtures` | Rebuilds the test files in `fixtures/` and `public/demo.xlsx` |
@@ -91,7 +91,7 @@ The main assumptions ([PLAN.md §2](PLAN.md#2-open-questions-and-my-assumptions)
 
 ## Testing
 
-- **542 unit tests** (Vitest), written before the code. Cases come from, in order: the brief's own examples, the example tables in SPEC.md, the two sample files, and generated files standing in for "files you haven't seen" (`fixtures/`: misspelt headers, a header on row 6, real Excel dates, a 1904 file, two tables in a sheet, several sheets with a copy and a hidden one, and broken files).
+- **546 unit tests** (Vitest), written before the code. Cases come from, in order: the brief's own examples, the example tables in SPEC.md, the two sample files, and generated files standing in for "files you haven't seen" (`fixtures/`: misspelt headers, a header on row 6, real Excel dates, a 1904 file, two tables in a sheet, several sheets with a copy and a hidden one, and broken files).
 - **6 UI smoke tests** (Playwright): the demo file, a file that can't be read, changing a column, export, a table wider than the screen, and a phone-sized screen.
 - **Manual browser checks** after each task, with the sample files and test files. Several fixes came from these (see DECISIONS.md).
 - **Performance**: see the Web Worker note above; export of the same file takes 0.5 s for CSV (22 MB) and 0.5 s for JSON (163 MB).
@@ -110,7 +110,7 @@ The brief's sample files are not committed. To run their tests, put them in `../
 
 ## Time spent
 
-**About 4 h 25 in total**:
+**About 4 h 55 in total**:
 
 | Work | Time |
 |---|---|
@@ -118,5 +118,6 @@ The brief's sample files are not committed. To run their tests, put them in `../
 | Plan review, tasks 1–4, and SPEC.md (the full design before more code) | 1 h 30 |
 | Tasks 5–14: the app end to end, with tests, browser checks and fixes | 1 h 40 |
 | README and AI_USAGE | 15 min |
+| After deploy: a fix for rows shifted by an unquoted comma in a CSV, with tests | 30 min |
 
 The suggested time was 2–3 hours. I chose to go deeper on the one idea, planned the whole design before coding (PLAN.md, SPEC.md), and wrote tests first for every step. The time log is in [PLAN.md §6](PLAN.md#6-time-log).

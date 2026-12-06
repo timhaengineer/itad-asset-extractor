@@ -205,6 +205,28 @@ describe("reading the rows under the header", () => {
   });
 });
 
+describe("rows longer than the header", () => {
+  const header = ["Serial", "Model", "RAM", "Screen"];
+  const flagged = (t: Table) => t.rows.filter((r) => r.longerThanHeader).map((r) => r.row);
+
+  it("flags a row with cells past the header's last name, as an unquoted comma makes", () => {
+    const t = tableOf(sheet([header, ["5CG1", "Latitude 5420", "16GB", "15", "6"], ["5CG2", "EliteBook 840", "8GB", "14"]]));
+    expect(flagged(t)).toEqual([2]);
+  });
+
+  it("takes cells past the header in most rows as an unnamed column, not a shift", () => {
+    const t = tableOf(
+      sheet([header, ["5CG1", "Latitude 5420", "16GB", "14", "Desk 4"], ["5CG2", "EliteBook 840", "8GB", "14", "Desk 5"], ["5CG3", "ThinkPad T14", "16GB", "14"]]),
+    );
+    expect(flagged(t)).toEqual([]);
+  });
+
+  it("doesn't flag rows when the sheet has no header row", () => {
+    const t = tableOf(sheet([["5CG1", "16GB"], ["5CG2", "8GB", "SSD 256GB"], ["5CG3", "8GB"]]));
+    expect(flagged(t)).toEqual([]);
+  });
+});
+
 describe("a header row chosen by the user", () => {
   const rows = [["Asset register"], ["Serial", "Model"], ["X1", "Latitude 5420"], ["X2", "EliteBook 840"]];
 

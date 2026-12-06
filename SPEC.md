@@ -514,6 +514,7 @@ More rules:
    - A value from a description is never surer than the description column's own match, and notes which column it came from. With two description columns, the first one's value is used.
 4. A `failed` value goes into `unreadable` with its raw text, plus `VALUE_UNREADABLE`. A description can still fill the field, capped at 0.6 as nothing confirms it ("The RAM column says "lots", which couldn't be read."); the warning stays.
    A size describe left out (§7 step 5) gets `SIZE_UNCLEAR`, so it is not lost.
+   A row with cells past the header's last name, when at most half the rows have them, gets `ROW_LONGER_THAN_HEADER` and every value not set by the user is capped at 0.6. An unquoted comma in a CSV (`15,6` for 15.6) splits a cell and moves the rest of the row right. When most rows have those cells, they are an unnamed column and nothing is flagged.
 5. Columns with no field go into `extras`, and so does a description's own text (kept for export and for checking what was read from it). Ignored columns go nowhere.
 6. Classify (§9) fills in what is still missing.
 
@@ -713,6 +714,7 @@ A warning has `code`, `message`, and where it is: `sheet`, `row`, `column`, and 
 | `VALUE_UNREADABLE` | asset (with field) | build | A value couldn't be read; its raw text is kept |
 | `VALUE_CONFLICT` | asset (with field) | build, classify | Two sources disagree on a value |
 | `SIZE_UNCLEAR` | asset | build | A size in a description could be RAM or storage, so it was left out |
+| `ROW_LONGER_THAN_HEADER` | asset | build | The row has cells past the header's names (most rows don't), so its values may be shifted; all capped at 0.6 |
 | `TYPE_UNKNOWN` | asset | classify | No known type; counted as a computer |
 | `MISSING_SERIAL` | asset | checks | A computer with no serial |
 | `DUPLICATE_SERIAL` | asset | checks | The serial is on another asset too |

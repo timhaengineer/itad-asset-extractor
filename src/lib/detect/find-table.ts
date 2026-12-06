@@ -260,9 +260,14 @@ function shape(headerCells: string[], kept: { row: number; cells: string[] }[]):
     letter: columnLetter(index),
     header: headerCells[index] ?? "",
   }));
-  const rows = kept.map((k) => ({
+  const rows: DataRow[] = kept.map((k) => ({
     row: k.row,
     cells: Array.from({ length: width }, (_, c) => k.cells[c] ?? ""),
   }));
+  // Rows longer than the header are flagged only when they are at most half: when most
+  // rows use the cells past the header, that is an unnamed column, not a shift.
+  const named = lastUsed(headerCells);
+  const longer = rows.filter((r, i) => named > 0 && lastUsed(kept[i]?.cells ?? []) > named);
+  if (longer.length * 2 <= rows.length) for (const r of longer) r.longerThanHeader = true;
   return { columns, rows };
 }

@@ -143,6 +143,12 @@ Decisions made while building. Decisions made up front are in [PLAN.md](PLAN.md)
 | The header-row dropdown is no wider than the screen. | On a 390 px phone screen it was 435 px wide (its options are long row previews), so the whole page scrolled sideways. |
 | Two UI smoke tests added for these. | So they can't come back unnoticed. |
 
+## After task 16: rows shifted by a comma
+
+| Decision | Why |
+|---|---|
+| A row with cells past the header's last name gets `ROW_LONGER_THAN_HEADER`, and its values are capped at 0.6, when at most half the rows are like that. Added to SPEC §8 and §13. | Found while checking separators: in a comma CSV, an unquoted `15,6` (a European 15.6) read as screen 15 at 0.9 and notes "6", with no warning. Every later value had moved one column right. When most rows have the extra cells, they are an unnamed column, not a shift. |
+
 ## Dependencies
 
 | Package | Why |

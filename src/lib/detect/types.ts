@@ -16,6 +16,11 @@ export const DataRow = z.object({
   row: z.number().int().positive(),
   /** One string per column, so `cells[i]` belongs to `columns[i]`. */
   cells: z.array(z.string()),
+  /**
+   * The row has cells past the header's last name, and most rows don't: an
+   * unquoted comma has likely split a cell and moved its values right.
+   */
+  longerThanHeader: z.boolean().optional(),
 });
 export type DataRow = z.infer<typeof DataRow>;
 

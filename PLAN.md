@@ -186,6 +186,7 @@ Detailed test cases are not listed here. They live in the `*.test.ts` files, wri
 | 2026-12-04 | Workflow and plan review; tasks 1–4 (scaffold, data model, reading files, finding the table); SPEC.md, the full design before more code | 1 h 30 |
 | 2026-12-04 | Tasks 5–14: the app end to end, each step with its tests and UI, fixes from browser testing, export, UI smoke tests | 1 h 40 |
 | 2026-12-04 | Task 15: README, AI_USAGE, checking a fresh clone | 15 min |
-| | **Total** | **about 4 h 25** |
+| 2026-12-06 | After deploy: rows shifted by an unquoted comma in a CSV, with tests | 30 min |
+| | **Total** | **about 4 h 55** |
 
 Taken from the commit times and the AI session's timestamps; the first day's hour is my own estimate. Review and browser testing are included, as they were done task by task.

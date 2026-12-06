@@ -94,7 +94,31 @@ export function buildAsset(row: DataRow, columns: ColumnMapping[], context: Colu
     apply(asset, field, raw, column, context);
   }
   for (const { column, raw } of descriptions) mergeDescription(asset, describe(raw), column, columns);
+  if (row.longerThanHeader) flagLongerThanHeader(asset);
   return asset;
+}
+
+/** The fields whose values can sit in the wrong column when a row is shifted. */
+const VALUE_FIELDS = [
+  "assetTag", "type", "brand", "model", "serial", "cpu", "ramGb",
+  "storage", "screenInch", "purchaseDate", "assignedTo", "location", "notes",
+] as const satisfies readonly ValueField[];
+
+/**
+ * A row with more cells than the header's names (SPEC §8): any of its values
+ * may be in the wrong column, so all are capped at 0.6 for review.
+ */
+function flagLongerThanHeader(asset: Asset) {
+  for (const field of VALUE_FIELDS) {
+    const value = asset[field];
+    if (value && value.source !== "user") value.confidence = Math.min(value.confidence, 0.6);
+  }
+  asset.warnings.push({
+    code: "ROW_LONGER_THAN_HEADER",
+    message: `Row ${asset.rowRef.row} has more cells than the header has names, so its values may be in the wrong columns (an unquoted comma in a CSV does this). Check the row against the file.`,
+    sheet: asset.rowRef.sheet,
+    row: asset.rowRef.row,
+  });
 }
 
 /** What each field is called in a conflict message. */

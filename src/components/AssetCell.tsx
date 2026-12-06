@@ -31,9 +31,13 @@ export function AssetCell({
 }) {
   const tipId = useId();
   const v = fieldValue(asset, field);
-  const warnings = asset.warnings.filter((w) => w.field === field);
-  if (!v && warnings.length === 0) return <td className="px-3 py-1.5" />;
-  if (!v) return <MissingCell tipId={tipId} messages={warnings.map((w) => w.message)} />;
+  const own = asset.warnings.filter((w) => w.field === field);
+  if (!v && own.length === 0) return <td className="px-3 py-1.5" />;
+  if (!v) return <MissingCell tipId={tipId} messages={own.map((w) => w.message)} />;
+  // A shifted row puts every value in doubt (but one the user set), so each value's tooltip says why.
+  const byUser = v.status === "ok" && v.value.source === "user";
+  const shifted = byUser ? [] : asset.warnings.filter((w) => w.code === "ROW_LONGER_THAN_HEADER");
+  const warnings = [...own, ...shifted];
 
   const from =
     v.status === "ok" && v.value.source === "text"

@@ -36,6 +36,16 @@ describe("parseFile", () => {
     expect(result).toEqual({ ok: false, error: expect.objectContaining({ code: "ENCRYPTED" }) });
   });
 
+  it("flags a row an unquoted comma has shifted, instead of reading its values as sure", () => {
+    const csv = "Serial,Model,RAM,Screen,Notes\n5CG1,Dell Latitude 5420,16GB,15,6,Box 1\n5CG2,HP EliteBook 840,8GB,14,Box 3\n";
+    const [shifted, fine] = ok(parse("a.csv", utf8(csv))).assets;
+    expect(shifted?.screenInch).toMatchObject({ value: 15, confidence: 0.6 });
+    expect(shifted?.notes).toMatchObject({ value: "6", confidence: 0.6 });
+    expect(shifted?.warnings).toEqual([expect.objectContaining({ code: "ROW_LONGER_THAN_HEADER", row: 2 })]);
+    expect(fine?.screenInch?.confidence).toBe(0.9);
+    expect(fine?.warnings).toEqual([]);
+  });
+
   it("makes one asset per data row: mapped columns into fields, the rest in extras", () => {
     const csv = "Serial,,RAM\n7HKQ2M3,Desk 4,16GB\nPF3XA9B1,,8GB\n";
     const r = ok(parse("a.csv", utf8(csv)));
