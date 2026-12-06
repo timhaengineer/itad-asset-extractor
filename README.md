@@ -4,7 +4,9 @@ Upload a messy IT asset spreadsheet (.xlsx, .xls or .csv). The app finds the tab
 
 Files are read in your browser. Nothing is uploaded to a server.
 
-**Live demo:** _added in the deploy task_
+**Live demo:** https://itad-asset-extractor.vercel.app
+
+If the live link is down, run it locally: `npm ci && npm run dev` (see Quick start).
 
 ## The one idea: never silently guess
 
